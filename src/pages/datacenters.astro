@@ -3,7 +3,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 // Spun Datacenter Charts: add one entry per chart.
 // { title: "Chart name", url: "https://...", source: "Who published it", note: "What it spins" }
-const spunCharts: { title: string; url: string; source?: string; note?: string }[] = [];
+const spunCharts: { title: string; url: string; source?: string; note?: string }[] = [
+  {
+    title: "U.S. Data Centers Tracker (2026)",
+    url: "https://experience.arcgis.com/experience/5a4d072ad01449bba5698a80103fb909",
+    source: "ArcGIS Experience",
+  },
+  {
+    title: "Americans Oppose AI Data Centers in Their Area",
+    url: "https://news.gallup.com/poll/709772/americans-oppose-data-centers-area.aspx",
+    source: "Gallup",
+  },
+];
 ---
 
 <BaseLayout
