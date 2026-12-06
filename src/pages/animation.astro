@@ -1,6 +1,7 @@
 ---
-// Unlisted page (11.12.26): not in the nav, the sitemap or llms.txt, and
-// marked noindex. Shared by direct link only.
+// Animation page: unlisted 11.12.26, in the nav since 12.6.26 (her ask), with only
+// Little Taung Orca. The Deep Pareto research explainer was removed from the page the
+// same day; its video files stay in public/ so links already sent still work.
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const poemSteps = [
@@ -12,20 +13,11 @@ const poemSteps = [
     ["Narrate last.", "I recorded the narration over the finished picture. The cut is timed to my voice, the captions follow it line by line, and the generated sound (water, birdsong, wings) stays underneath. There is no music bed."],
 ];
 
-const explainerSteps = [
-    ["Start from the full paper.", "The script is drawn from the authors' full preprint, not the abstract. Every claim the narration makes is tied to a page number."],
-    ["Plan every shot in one file.", "Each 8 to 10 second shot is written down once: its narration, what is on screen, the action second by second, what it must show and must not show, continuity and sound. The script, captions and video prompts are all generated from that one file."],
-    ["Draft with AI, direct myself.", "I work with Claude, Anthropic's AI, to draft the shot list and prompts. I choose what the film says, make the edits and decide what stays."],
-    ["Check the plan before generating.", "A separate AI reviewer reads the shots against the paper. Pictures make claims too, so it checks what each image would imply, not just the words: a change in clicks is shown in percentage points, and nothing on screen suggests a cause the paper doesn't claim."],
-    ["Make reference images first.", "Key objects and a style plate are generated before any video and attached to the shots, so the look holds from shot to shot."],
-    ["Generate, check, assemble.", "Clips are made with Google's Gemini Omni Flash, then compared frame by frame with what each must show. Misses are rewritten and retaken, every take is kept, and the chosen takes are joined with captions into a rough cut."],
-];
 ---
 
 <BaseLayout
     title="Animation - Claire Nyquist"
-    description="Short animated films by Claire Nyquist: a poem and a research explainer."
-    noindex={true}
+    description="Little Taung Orca, an animated short film of a poem about pregnancy loss by Claire Nyquist."
 >
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="text-center mb-12">
@@ -35,43 +27,6 @@ const explainerSteps = [
                 that keeps every line true to its source.
             </p>
         </div>
-
-        <section id="deep-pareto" class="max-w-3xl mx-auto mb-20">
-            <header class="mb-6 text-center">
-                <h2 class="font-space-grotesk text-3xl md:text-4xl text-gray-900 mb-3">Balancing Competing Goals</h2>
-                <p class="text-sm uppercase tracking-widest text-blue-600">Research explainer, draft</p>
-                <p class="text-gray-500 italic mt-3">
-                    How a recommender that learns each viewer's balance of goals raised three of them at once.
-                </p>
-            </header>
-            <video
-                src="/videos/animation/deep-pareto.mp4"
-                poster="/images/animation/deep-pareto-poster.webp"
-                controls
-                playsinline
-                preload="metadata"
-                width="1280"
-                height="720"
-                aria-label="Animated draft explainer of a research paper on multi-objective recommender systems, with captions."
-                class="w-full h-auto rounded-lg shadow-lg"
-            ></video>
-            <p class="text-sm text-gray-500 mt-4">
-                An independent explainer of Li and Tuzhilin (2026),
-                <i>Deep Pareto Reinforcement Learning for Multi-Objective Recommender Systems</i>,
-                MIS Quarterly 50(3), 1087–1116,
-                <a href="https://doi.org/10.25300/MISQ/2025/19488" class="text-blue-600 hover:text-blue-800">doi.org/10.25300/MISQ/2025/19488</a>.
-                Draft rough cut with captions; narration to come. Scripted from the authors' full preprint and not yet
-                reviewed by them. Not affiliated with MIS Quarterly. Visuals generated with Gemini Omni Flash.
-            </p>
-            <div id="deep-pareto-process" class="mt-12">
-                <h3 class="font-space-grotesk text-2xl text-gray-900 mb-6 text-center">How It Was Made</h3>
-                <ol class="list-decimal pl-6 space-y-3 text-gray-800">
-                    {explainerSteps.map(([title, text]) => (
-                        <li><b>{title}</b> {text}</li>
-                    ))}
-                </ol>
-            </div>
-        </section>
 
         <section id="little-taung-orca" class="max-w-3xl mx-auto mb-20">
             <header class="mb-6 text-center">

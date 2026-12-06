@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   integrations: [
     tailwind(),
-    sitemap({ filter: (page) => !page.includes('/animation') })
+    sitemap()
   ],
   redirects: {
     '/audubon': '/nonhuman-neighbors',
