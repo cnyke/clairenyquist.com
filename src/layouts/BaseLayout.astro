@@ -271,6 +271,21 @@ const topLevelPages = [
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
           gtag('config', GA_MEASUREMENT_ID);
+          // Click tracking for GA4. meetup_click, instagram_click, signup_click and
+          // email_click are meant to be marked as key events in GA (Admin > Key events).
+          document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (!a) return;
+            var h = a.href, name = null;
+            if (/meetup\.com/i.test(h)) name = 'meetup_click';
+            else if (/instagram\.com/i.test(h)) name = 'instagram_click';
+            else if (/forms\.gle|docs\.google\.com\/forms/i.test(h)) name = 'signup_click';
+            else if (/^mailto:/i.test(h)) name = 'email_click';
+            else if (/(tcplot\.com|sciart\.club|clairenyquist\.com)/i.test(a.hostname) && a.hostname !== location.hostname) name = 'cross_site_click';
+            if (!name) return;
+            var p = { link_url: h, link_text: (a.textContent || '').trim().slice(0, 100) };
+            gtag('event', name, p);
+          });
         </script>
       </>
     )}
