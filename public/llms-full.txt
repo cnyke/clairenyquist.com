@@ -12,7 +12,7 @@ She works in R, Python, JavaScript, HTML, CSS, and D3.js, with Leaflet for maps 
 
 ## Career
 
-- Resident Assistant IV and Certified Trainer, The Waters on 50th (November 2026 to present). Leads the health and wellbeing resident assistants on shift, problem solving as issues arise and responding to falls and emergencies.
+- Resident Assistant IV and Certified Trainer, The Waters on 50th (November 2026 to present). Leads the health and wellbeing staff on shift, problem solving as issues arise and responding to falls and emergencies.
 - Resident Assistant III and Certified Trainer, The Waters on 50th (July 2026 to November 2026). Monitored vital signs and behavioral changes; administered medications in senior living and memory care.
 - Resident Assistant and Certified Trainer, The Waters on 50th (February 2026 to July 2026). Person-centered care in assisted living and memory care; trained new resident assistants.
 - Data Visualization Analyst, Developer, and Designer, freelance (January 2025 to present). Builds data visualization websites in R, Python, HTML, CSS, JavaScript, and D3.js.
