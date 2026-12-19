@@ -1,0 +1,242 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+    title="Ice Out | Claire Nyquist"
+    description="The spring the ice went out on 43 Minnesota lakes, every year from 1855 to 2026, from Minnesota DNR records, drawn as a radar chart that plays through time."
+>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="text-center mb-8 md:mb-10">
+            <h1 class="text-3xl sm:text-4xl md:text-6xl name-gradient mb-4 md:mb-6">
+                Ice Out
+            </h1>
+            <p class="text-lg sm:text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed px-4">
+                When the ice went out on 43 Minnesota lakes, 1855 to 2026.
+            </p>
+        </div>
+
+        <div class="max-w-3xl mx-auto">
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-4">
+                <button id="play" type="button"
+                    class="px-4 py-1.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-700">
+                    Play
+                </button>
+                <input id="year" type="range" min="1855" max="2026" step="1" value="2026"
+                    aria-label="Year" class="flex-1 min-w-[180px] max-w-md accent-gray-900" />
+                <span id="year-label" class="text-sm tabular-nums text-gray-600 w-10">2026</span>
+            </div>
+
+            <div id="radar" class="relative w-full select-none" role="img"
+                aria-label="Radar chart. Each spoke is a Minnesota lake, ordered clockwise from the southernmost to the northernmost. Distance from the center is the date the ice went out that spring, from March 1 near the center to June at the edge. Past years remain as faint outlines behind the current year."></div>
+
+            <p class="text-sm text-gray-500 leading-relaxed mt-4">
+                Each spoke is a lake, ordered clockwise from the southernmost
+                (at the top) to the northernmost. The farther a point sits
+                from the center, the later that spring the ice went out. As
+                the years play, each past spring stays behind as a faint
+                outline. A lake with no record for a year is skipped, so early
+                years show only the few lakes someone was watching.
+            </p>
+            <p class="text-sm text-gray-500 leading-relaxed mt-3">
+                Data: Minnesota DNR State Climatology Office ice-out records,
+                reported by citizen observers. Each lake uses its own
+                definition of ice out (fully clear, navigable, or 90 percent
+                open), held steady from year to year. Lakes shown have at
+                least 38 years of records.
+                <a href="/data/mn-ice-out-lakes.json" class="text-blue-600 hover:underline" download>Download the data (JSON)</a>.
+            </p>
+        </div>
+    </div>
+
+    <script is:inline src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script is:inline>
+        (async function () {
+            const mount = document.getElementById("radar");
+            const playBtn = document.getElementById("play");
+            const slider = document.getElementById("year");
+            const yearLabel = document.getElementById("year-label");
+            const raw = await d3.json("/data/mn-ice-out-lakes.json");
+            const lakes = raw.lakes; // already sorted south to north
+            const N = lakes.length;
+            const Y0 = 1855, Y1 = 2026;
+
+            // day of year on a non-leap calendar
+            const DOY_IN = 46;  // Feb 15 sits at the center
+            const DOY_OUT = 162; // Jun 11 at the edge
+            const months = [
+                { label: "Mar 1", d: 60 },
+                { label: "Apr 1", d: 91 },
+                { label: "May 1", d: 121 },
+                { label: "Jun 1", d: 152 },
+            ];
+            const fmtDay = (d) => d3.timeFormat("%B %-d")(new Date(2001, 0, d));
+
+            const angle = (i) => (i / N) * 2 * Math.PI; // 0 = straight up, clockwise
+            let size, R, r, svg, shadowG, currentG, labelG, centerText, tip;
+
+            function pointsFor(year) {
+                const pts = [];
+                lakes.forEach((l, i) => {
+                    const v = l.d[year];
+                    if (v != null) pts.push({ i, lake: l, v, year });
+                });
+                return pts;
+            }
+            const xy = (p) => {
+                const a = angle(p.i), rr = r(p.v);
+                return [Math.sin(a) * rr, -Math.cos(a) * rr];
+            };
+            const pathFor = (pts) =>
+                pts.length < 3 ? null : "M" + pts.map((p) => xy(p).join(",")).join("L") + "Z";
+
+            function build() {
+                mount.innerHTML = "";
+                size = Math.min(mount.clientWidth || 640, 760);
+                const narrow = size < 520;
+                const pad = narrow ? 18 : 92;
+                R = size / 2 - pad;
+                r = d3.scaleLinear().domain([DOY_IN, DOY_OUT]).range([0, R]);
+
+                svg = d3.select(mount).append("svg")
+                    .attr("width", size).attr("height", size)
+                    .attr("viewBox", [-size / 2, -size / 2, size, size])
+                    .style("display", "block").style("margin", "0 auto")
+                    .style("overflow", "visible");
+
+                // rings
+                const grid = svg.append("g");
+                months.forEach((m) => {
+                    grid.append("circle").attr("r", r(m.d))
+                        .attr("fill", "none").attr("stroke", "#e5e7eb");
+                    grid.append("text").attr("x", 4).attr("y", -r(m.d) - 3)
+                        .attr("font-size", 10).attr("fill", "#9ca3af").text(m.label);
+                });
+                // spokes
+                grid.selectAll("line").data(lakes).join("line")
+                    .attr("x1", 0).attr("y1", 0)
+                    .attr("x2", (_, i) => Math.sin(angle(i)) * R)
+                    .attr("y2", (_, i) => -Math.cos(angle(i)) * R)
+                    .attr("stroke", "#f3f4f6");
+
+                // lake names around the rim
+                labelG = svg.append("g").style("display", narrow ? "none" : null);
+                labelG.selectAll("text").data(lakes).join("text")
+                    .attr("font-size", 10).attr("fill", "#6b7280")
+                    .attr("dominant-baseline", "middle")
+                    .attr("transform", (_, i) => {
+                        const deg = (angle(i) * 180) / Math.PI - 90;
+                        const flip = deg > 90 && deg < 270;
+                        return `rotate(${deg}) translate(${R + 6},0)` + (flip ? " rotate(180)" : "");
+                    })
+                    .attr("text-anchor", (_, i) => {
+                        const deg = (angle(i) * 180) / Math.PI - 90;
+                        return deg > 90 && deg < 270 ? "end" : "start";
+                    })
+                    .text((l) => l.name);
+
+                shadowG = svg.append("g");
+                currentG = svg.append("g");
+
+                centerText = svg.append("text").attr("text-anchor", "middle")
+                    .attr("dominant-baseline", "middle")
+                    .attr("font-size", narrow ? 22 : 30).attr("font-weight", 500)
+                    .attr("fill", "#111827").attr("paint-order", "stroke")
+                    .attr("stroke", "#ffffff").attr("stroke-width", 4);
+
+                tip = d3.select(mount).append("div")
+                    .style("position", "absolute").style("display", "none")
+                    .style("pointer-events", "none").style("background", "#fff")
+                    .style("border", "1px solid #e5e7eb").style("border-radius", "6px")
+                    .style("box-shadow", "0 2px 6px rgba(0,0,0,0.12)")
+                    .style("padding", "6px 10px").style("font-size", "13px")
+                    .style("line-height", "1.4").style("color", "#111827")
+                    .style("white-space", "nowrap");
+
+                drawShadows(year);
+                drawCurrent(year);
+            }
+
+            function addShadow(y) {
+                const p = pathFor(pointsFor(y));
+                if (!p) return;
+                shadowG.append("path").attr("d", p)
+                    .attr("fill", "none").attr("stroke", "#64748b")
+                    .attr("stroke-width", 1).attr("opacity", 0.3);
+            }
+            function drawShadows(upTo) {
+                shadowG.selectAll("*").remove();
+                for (let y = Y0; y < upTo; y++) addShadow(y);
+            }
+
+            function drawCurrent(y) {
+                const pts = pointsFor(y);
+                currentG.selectAll("*").remove();
+                const p = pathFor(pts);
+                if (p) currentG.append("path").attr("d", p)
+                    .attr("fill", "#3b82f6").attr("fill-opacity", 0.12)
+                    .attr("stroke", "#1d4ed8").attr("stroke-width", 2)
+                    .attr("stroke-linejoin", "round");
+                currentG.selectAll("circle").data(pts).join("circle")
+                    .attr("cx", (d) => xy(d)[0]).attr("cy", (d) => xy(d)[1])
+                    .attr("r", 3.5).attr("fill", "#1d4ed8")
+                    .attr("stroke", "#fff").attr("stroke-width", 1.5);
+                // generous invisible hit targets
+                currentG.selectAll("circle.hit").data(pts).join("circle")
+                    .attr("class", "hit")
+                    .attr("cx", (d) => xy(d)[0]).attr("cy", (d) => xy(d)[1])
+                    .attr("r", 10).attr("fill", "transparent")
+                    .style("cursor", "default")
+                    .on("pointerenter pointerdown", (event, d) => {
+                        tip.style("display", "block").html(
+                            `<strong>${d.lake.name}</strong><br>Ice out ${fmtDay(d.v)}, ${d.year}`);
+                        const [mx, my] = d3.pointer(event, mount);
+                        const tw = tip.node().offsetWidth;
+                        tip.style("left", Math.max(0, Math.min(mount.clientWidth - tw, mx - tw / 2)) + "px")
+                            .style("top", my - 52 + "px");
+                    })
+                    .on("pointerleave", () => tip.style("display", "none"));
+                centerText.text(y);
+                yearLabel.textContent = y;
+                slider.value = y;
+            }
+
+            let year = Y1;
+            let timer = null;
+            function stop() {
+                if (timer) timer.stop();
+                timer = null;
+                playBtn.textContent = "Play";
+            }
+            function play() {
+                if (year >= Y1) { year = Y0; drawShadows(year); drawCurrent(year); }
+                playBtn.textContent = "Pause";
+                let last = 0;
+                timer = d3.timer((t) => {
+                    if (t - last < 140) return;
+                    last = t;
+                    if (year >= Y1) { stop(); return; }
+                    addShadow(year);
+                    year += 1;
+                    drawCurrent(year);
+                });
+            }
+            playBtn.addEventListener("click", () => (timer ? stop() : play()));
+            slider.addEventListener("input", () => {
+                stop();
+                year = +slider.value;
+                drawShadows(year);
+                drawCurrent(year);
+            });
+
+            build();
+            let raf, lastW = mount.clientWidth;
+            window.addEventListener("resize", () => {
+                if (mount.clientWidth === lastW) return;
+                lastW = mount.clientWidth;
+                cancelAnimationFrame(raf);
+                raf = requestAnimationFrame(build);
+            });
+        })();
+    </script>
+</BaseLayout>
