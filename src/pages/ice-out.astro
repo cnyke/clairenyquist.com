@@ -20,12 +20,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 lake for generations. Lake Minnetonka's record starts in 1855.
                 Of the 35 lakes with enough records to compare, every one now
                 loses its ice earlier than it did between 1950 and 1979, by a
-                median of about a week. I made this chart at the tcplot
-                Climate Data event on December 19th, 2026.
+                median of about a week. The chart is meant to look like a lake.
+                I made it at the tcplot Climate Data event on December 19th,
+                2026.
             </p>
         </div>
 
-        <div class="max-w-5xl mx-auto">
+        <div class="max-w-7xl mx-auto">
             <div class="flex flex-wrap items-center justify-center gap-3 mb-3">
                 <button id="play" type="button"
                     class="px-4 py-1.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">
@@ -53,12 +54,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 </span>
             </div>
 
-            <div class="lg:flex lg:items-center lg:gap-6">
-            <div id="radar" class="relative w-full lg:flex-1 lg:min-w-0 select-none" role="img"
+            <!-- Radar centered under the controls; on wide screens an empty column
+                 on the left balances the lake panel on the right -->
+            <div class="xl:grid xl:grid-cols-[272px_minmax(0,1fr)_272px] xl:items-center xl:gap-6">
+            <div class="hidden xl:block" aria-hidden="true"></div>
+            <div id="radar" class="relative w-full min-w-0 select-none" role="img"
                 aria-label="Radar chart. Each spoke is a Minnesota lake, ordered clockwise from the southernmost to the northernmost. Distance from the center is the date the ice went out that spring, from March 1 near the center to June at the edge. A gray ring marks each lake's 1950 to 1979 median. The selected year is a blue outline; earlier years build up behind it as faint blue shadows."></div>
             <!-- Lake detail: sits beside the chart (below it on narrow screens) so it never covers the radar -->
             <aside id="lake-panel"
-                class="mt-4 lg:mt-0 lg:w-[272px] shrink-0 rounded-md border border-gray-200 p-3 text-[13px] leading-snug text-gray-900 bg-white"></aside>
+                class="mt-4 xl:mt-0 max-w-md mx-auto xl:max-w-none w-full rounded-md border border-gray-200 p-3 text-[13px] leading-snug text-gray-900 bg-white"></aside>
             </div>
 
             <p class="max-w-3xl mx-auto text-sm text-gray-500 leading-relaxed mt-4">
@@ -203,8 +207,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 months.forEach((m) => {
                     grid.append("circle").attr("r", r(m.d))
                         .attr("fill", "none").attr("stroke", "#e5e7eb");
-                    grid.append("text").attr("x", 4).attr("y", r(m.d) + 11)
-                        .attr("font-size", 10).attr("fill", "#9ca3af").text(m.label);
+                });
+                // date labels sit on the front layer, above the shadows, each on a small white chip
+                const ringLabels = svg.append("g").style("pointer-events", "none");
+                months.forEach((m) => {
+                    const t = ringLabels.append("g").attr("transform", `translate(4,${r(m.d) + 11})`);
+                    t.append("rect").attr("x", -2).attr("y", -9).attr("width", 30).attr("height", 12)
+                        .attr("rx", 2).attr("fill", "#ffffff").attr("opacity", 0.85);
+                    t.append("text").attr("font-size", 10).attr("fill", "#4b5563").text(m.label);
                 });
                 // spokes
                 grid.selectAll("line").data(lakes).join("line")
@@ -395,7 +405,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 const yr = hovered.past ? hovered.yr : year;
                 const v = l.d[yr];
                 const ink = hovered.past ? "#334155" : BLUE;
-                const W = Math.max(220, Math.min(420, panel.clientWidth - 26)), H = 104, m = { top: 6, right: 8, bottom: 16, left: 34 };
+                const W = Math.max(220, Math.min(420, panel.clientWidth - 26)), H = 116, m = { top: 18, right: 8, bottom: 16, left: 34 };
                 const first = l.series[0].year;
                 const x = d3.scaleLinear().domain([first, Y1]).range([m.left, W - m.right]);
                 const y = d3.scaleLinear().domain([60, 152]).range([H - m.bottom, m.top]);
@@ -420,6 +430,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 lone.forEach((d) => { g += `<circle cx="${x(d.year)}" cy="${y(d.v)}" r="1.5" fill="${BLUE}"/>`; });
                 if (yr >= first) {
                     g += `<line x1="${x(yr)}" x2="${x(yr)}" y1="${m.top}" y2="${H - m.bottom}" stroke="#111827" stroke-width="1"/>`;
+                    // label the year line at its top, kept inside the chart
+                    const near = x(yr) > W - m.right - 30;
+                    g += `<text x="${x(yr) + (near ? -3 : 3)}" y="${m.top - 6}" text-anchor="${near ? "end" : "start"}" font-size="9" font-weight="600" fill="#111827">${yr}</text>`;
                     if (v != null) g += `<circle cx="${x(yr)}" cy="${y(v)}" r="3.5" fill="${ink}"/>`;
                 }
                 g += `<text x="${m.left}" y="${H - 3}" font-size="9" fill="#9ca3af">${first}</text>`;
@@ -430,7 +443,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     : `<strong>${l.name}</strong><br><span style="color:#6b7280">No record for ${yr}</span>`;
                 const base = l.base != null
                     ? `<br><span style="color:#6b7280">1950 to 1979 median: ${fmtDay(l.base)}</span>` : "";
-                tip.html(`${head}${base}<svg width="${W}" height="${H}" style="display:block;margin-top:8px">${g}</svg>`);
+                const key =
+                    `<div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:11px;color:#4b5563">` +
+                    `<span style="display:flex;align-items:center;gap:5px"><svg width="16" height="8"><line x1="0" y1="4" x2="16" y2="4" stroke="${BLUE}" stroke-width="1.5"/></svg>Ice-out date each year</span>` +
+                    (l.base != null ? `<span style="display:flex;align-items:center;gap:5px"><svg width="16" height="8"><line x1="0" y1="4" x2="16" y2="4" stroke="#9ca3af" stroke-width="2"/></svg>1950 to 1979 median</span>` : "") +
+                    `<span style="display:flex;align-items:center;gap:5px"><svg width="8" height="10"><line x1="4" y1="0" x2="4" y2="10" stroke="#111827" stroke-width="1"/></svg>${hovered.past ? "Hovered year" : "Selected year"}</span>` +
+                    `</div>`;
+                tip.html(`${head}${base}<svg width="${W}" height="${H}" style="display:block;margin-top:8px">${g}</svg>${key}`);
             }
 
             // ---- playback ----
