@@ -216,13 +216,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     grid.append("circle").attr("r", r(m.d))
                         .attr("fill", "none").attr("stroke", "#e5e7eb");
                 });
-                // date labels sit on the front layer, above the shadows, each on a small white chip
+                // date labels sit on the front layer, above the shadows, in plain black
                 const ringLabels = svg.append("g").style("pointer-events", "none");
                 months.forEach((m) => {
-                    const t = ringLabels.append("g").attr("transform", `translate(4,${r(m.d) + 11})`);
-                    t.append("rect").attr("x", -2).attr("y", -9).attr("width", 30).attr("height", 12)
-                        .attr("rx", 2).attr("fill", "#ffffff").attr("opacity", 0.85);
-                    t.append("text").attr("font-size", 10).attr("fill", "#4b5563").text(m.label);
+                    ringLabels.append("text").attr("x", 4).attr("y", r(m.d) + 11)
+                        .attr("font-size", 10).attr("fill", "#000000").text(m.label);
                 });
                 // spokes
                 grid.selectAll("line").data(lakes).join("line")
