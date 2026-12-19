@@ -40,7 +40,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             <!-- Key -->
             <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-gray-600 mb-2" aria-hidden="true">
                 <span class="flex items-center gap-2">
-                    <svg width="28" height="12"><line x1="1" y1="6" x2="27" y2="6" stroke="#1d4ed8" stroke-width="2" /><circle cx="14" cy="6" r="3.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.5" /></svg>
+                    <svg width="28" height="12"><line x1="1" y1="6" x2="27" y2="6" stroke="#1d4ed8" stroke-width="2" /><circle cx="14" cy="6" r="3.5" fill="#1d4ed8" /></svg>
                     Selected year
                 </span>
                 <span class="flex items-center gap-2">
@@ -131,8 +131,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             ];
             const fmtDay = (d) => d3.timeFormat("%B %-d")(new Date(2001, 0, Math.round(d)));
 
-            const angle = (i) => (i / N) * 2 * Math.PI; // 0 = straight up, clockwise
-            let size, R, r, svg, baseG, shadowG, pastG, currentG, labelG, centerText;
+            // clockwise from straight up, offset half a step so the north/south
+            // seam between Rainy and Budd is exactly vertical
+            const angle = (i) => ((i + 0.5) / N) * 2 * Math.PI;
+            let size, R, r, svg, back, baseG, pastG, currentG, labelG, centerText;
+            let shadowCanvas, shadowCtx, countCanvas, countCtx, dpr, maxCount = 1;
             const tip = d3.select("#lake-panel");
             const panel = tip.node();
             // the panel always shows one lake; it starts on Minnetonka, the longest record
@@ -174,14 +177,29 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 R = size / 2 - pad;
                 r = d3.scaleLinear().domain([DOY_IN, DOY_OUT]).range([0, R]);
 
-                svg = d3.select(mount).append("svg")
+                // three layers: grid and labels, the shadow canvas, then the lines and points
+                const left = (mount.clientWidth - size) / 2;
+                mount.style.height = size + "px";
+                const layer = (sel) => sel.style("position", "absolute")
+                    .style("left", left + "px").style("top", "0px");
+                const newSvg = () => layer(d3.select(mount).append("svg"))
                     .attr("width", size).attr("height", size)
                     .attr("viewBox", [-size / 2, -size / 2, size, size])
-                    .style("display", "block").style("margin", "0 auto")
                     .style("overflow", "visible");
+                back = newSvg();
+                dpr = Math.min(2, window.devicePixelRatio || 1);
+                shadowCanvas = layer(d3.select(mount).append("canvas"))
+                    .attr("width", size * dpr).attr("height", size * dpr)
+                    .style("width", size + "px").style("height", size + "px")
+                    .style("pointer-events", "none").node();
+                shadowCtx = shadowCanvas.getContext("2d");
+                countCanvas = document.createElement("canvas");
+                countCanvas.width = countCanvas.height = size * dpr;
+                countCtx = countCanvas.getContext("2d", { willReadFrequently: true });
+                svg = newSvg();
 
                 // rings
-                const grid = svg.append("g");
+                const grid = back.append("g");
                 months.forEach((m) => {
                     grid.append("circle").attr("r", r(m.d))
                         .attr("fill", "none").attr("stroke", "#e5e7eb");
@@ -196,8 +214,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .attr("stroke", "#f3f4f6");
 
                 // where the circle wraps from the northernmost lake back to the southernmost
-                const seamDeg = (-0.5 / N) * 360;
-                const seam = svg.append("g").attr("transform", `rotate(${seamDeg})`);
+                const seam = back.append("g");
                 seam.append("line").attr("x1", 0).attr("x2", 0)
                     .attr("y1", -r(DOY_IN + 4)).attr("y2", -R)
                     .attr("stroke", "#d1d5db").attr("stroke-dasharray", "1 3");
@@ -209,7 +226,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .attr("fill", "#6b7280").text("south ▸");
 
                 // lake names around the rim
-                labelG = svg.append("g").style("display", narrow ? "none" : null);
+                labelG = back.append("g").attr("class", "lake-labels").style("display", narrow ? "none" : null);
                 labelG.selectAll("text").data(lakes).join("text")
                     .attr("font-size", 10).attr("fill", "#6b7280")
                     .attr("dominant-baseline", "middle")
@@ -224,7 +241,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     })
                     .text((l) => l.name);
 
-                shadowG = svg.append("g");
                 pastG = svg.append("g").style("pointer-events", "none");
                 baseG = svg.append("g");
                 currentG = svg.append("g");
@@ -252,7 +268,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     if (rad > R + 4 || rad < 6) return clearPast();
                     let a = Math.atan2(mx, -my);
                     if (a < 0) a += 2 * Math.PI;
-                    const i = Math.round((a / (2 * Math.PI)) * N) % N;
+                    const i = ((Math.round((a / (2 * Math.PI)) * N - 0.5) % N) + N) % N;
                     const doy = r.invert(rad);
                     const l = lakes[i];
                     let best = null;
@@ -270,6 +286,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     if (event.pointerType !== "touch") clearPast();
                 });
 
+                computeMax();
                 drawShadows(year);
                 drawCurrent(year);
             }
@@ -284,7 +301,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
                 const p = polar(hovered.i, lakes[hovered.i].d[yr]);
                 pastG.append("circle").attr("cx", p[0]).attr("cy", p[1]).attr("r", 4)
-                    .attr("fill", "#334155").attr("stroke", "#fff").attr("stroke-width", 1.5);
+                    .attr("fill", "#334155");
             }
             function clearPast() {
                 if (!hovered || !hovered.past) return;
@@ -293,16 +310,51 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 showTip();
             }
 
-            function addShadow(y) {
+            // Shadows: count how many past springs cover each pixel, then set
+            // opacity = count / most-covered pixel across every past year, so the
+            // densest spot of the full stack is exactly 100 percent.
+            function countShape(ctx, y) {
                 const p = blobPath(y);
                 if (!p) return;
-                shadowG.append("path").attr("d", p)
-                    .attr("fill", BLUE).attr("stroke", "none")
-                    .attr("opacity", 0.01);
+                ctx.fill(new Path2D(p));
+            }
+            function resetCount(ctx) {
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalCompositeOperation = "source-over";
+                ctx.clearRect(0, 0, size * dpr, size * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, (size / 2) * dpr, (size / 2) * dpr);
+                ctx.globalCompositeOperation = "lighter"; // each shape adds 1 to the red channel
+                ctx.fillStyle = "rgb(1,0,0)";
+            }
+            function computeMax() {
+                resetCount(countCtx);
+                for (let y = Y0; y < Y1; y++) countShape(countCtx, y);
+                const px = countCtx.getImageData(0, 0, size * dpr, size * dpr).data;
+                let m = 1;
+                for (let k = 0; k < px.length; k += 4) if (px[k] > m) m = px[k];
+                maxCount = m;
+            }
+            const RGB = [0x1d, 0x4e, 0xd8];
+            function renderShadows() {
+                const w = size * dpr;
+                const src = countCtx.getImageData(0, 0, w, w).data;
+                const out = shadowCtx.createImageData(w, w);
+                const o = out.data;
+                for (let k = 0; k < src.length; k += 4) {
+                    const c = src[k];
+                    if (!c) continue;
+                    o[k] = RGB[0]; o[k + 1] = RGB[1]; o[k + 2] = RGB[2];
+                    o[k + 3] = Math.min(255, Math.round((c / maxCount) * 255));
+                }
+                shadowCtx.putImageData(out, 0, 0);
+            }
+            function addShadow(y) {
+                countShape(countCtx, y);
             }
             function drawShadows(upTo) {
-                shadowG.selectAll("*").remove();
-                for (let y = Y0; y < upTo; y++) addShadow(y);
+                resetCount(countCtx);
+                for (let y = Y0; y < upTo; y++) countShape(countCtx, y);
+                renderShadows();
             }
 
             function drawCurrent(y) {
@@ -316,8 +368,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 currentG.selectAll("circle.dot").data(pts).join("circle")
                     .attr("class", "dot")
                     .attr("cx", (d) => polar(d.i, d.v)[0]).attr("cy", (d) => polar(d.i, d.v)[1])
-                    .attr("r", 3.5).attr("fill", BLUE)
-                    .attr("stroke", "#fff").attr("stroke-width", 1.5);
+                    .attr("r", 3.5).attr("fill", BLUE);
                 // generous invisible hit targets
                 currentG.selectAll("circle.hit").data(pts).join("circle")
                     .attr("class", "hit")
@@ -369,7 +420,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 lone.forEach((d) => { g += `<circle cx="${x(d.year)}" cy="${y(d.v)}" r="1.5" fill="${BLUE}"/>`; });
                 if (yr >= first) {
                     g += `<line x1="${x(yr)}" x2="${x(yr)}" y1="${m.top}" y2="${H - m.bottom}" stroke="#111827" stroke-width="1"/>`;
-                    if (v != null) g += `<circle cx="${x(yr)}" cy="${y(v)}" r="3.5" fill="${ink}" stroke="#fff" stroke-width="1.5"/>`;
+                    if (v != null) g += `<circle cx="${x(yr)}" cy="${y(v)}" r="3.5" fill="${ink}"/>`;
                 }
                 g += `<text x="${m.left}" y="${H - 3}" font-size="9" fill="#9ca3af">${first}</text>`;
                 g += `<text x="${W - m.right}" y="${H - 3}" text-anchor="end" font-size="9" fill="#9ca3af">${Y1}</text>`;
@@ -403,6 +454,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     if (year >= Y1) { stop(); return; }
                     const next = Math.min(Y1, year + step);
                     for (let y = year; y < next; y++) addShadow(y);
+                    renderShadows();
                     year = next;
                     drawCurrent(year);
                 });
