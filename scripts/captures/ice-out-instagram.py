@@ -32,10 +32,11 @@ TITLE = "ICE OUT"
 TITLE_FONT = ImageFont.truetype(os.path.expanduser("~/Library/Fonts/SpaceGrotesk-Bold.ttf"),
                                 200 if STORY else 150)
 TITLE_COLOR = (0x1d, 0x4e, 0xd8)
-# Line under the chart, in the site's body face
-FOOTER = "Ice Out on MN Lakes"
-FOOTER_FONT = ImageFont.truetype("/System/Library/Fonts/HelveticaNeue.ttc", 60 if STORY else 48)
-FOOTER_COLOR = (0x4b, 0x55, 0x63)
+# Line under the chart: same face, size and blue as the title, so the two read
+# as one phrase, "ICE OUT ... on MN lakes"
+FOOTER = "on MN lakes"
+FOOTER_FONT = TITLE_FONT
+FOOTER_COLOR = TITLE_COLOR
 
 os.chdir("dist")
 s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
