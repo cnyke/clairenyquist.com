@@ -66,7 +66,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 play, each past spring stays behind as a faint shadow. The
                 outline breaks wherever a lake has no record, so early years
                 show only the few lakes someone was watching. Hover over or tap a
-                lake's point to see its whole record.
+                lake's point to see its whole record, or move across the
+                shadows to pick out a past year.
             </p>
 
             <div class="text-sm text-gray-500 leading-relaxed mt-10">
@@ -126,7 +127,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             const fmtDay = (d) => d3.timeFormat("%B %-d")(new Date(2001, 0, Math.round(d)));
 
             const angle = (i) => (i / N) * 2 * Math.PI; // 0 = straight up, clockwise
-            let size, R, r, svg, baseG, shadowG, currentG, labelG, centerText, tip, hovered = null;
+            let size, R, r, svg, baseG, shadowG, pastG, currentG, labelG, centerText, tip, hovered = null;
 
             const polar = (i, v) => {
                 const a = angle(i), rr = r(v);
@@ -215,6 +216,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .text((l) => l.name);
 
                 shadowG = svg.append("g");
+                pastG = svg.append("g").style("pointer-events", "none");
                 baseG = svg.append("g");
                 currentG = svg.append("g");
 
@@ -242,8 +244,53 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .style("line-height", "1.4").style("color", "#111827")
                     .style("white-space", "nowrap").style("z-index", "10");
 
+                // hover anywhere in the shadows: find the past spring nearest the pointer on that lake's spoke
+                svg.on("pointermove pointerdown", (event) => {
+                    if (event.target.classList && event.target.classList.contains("hit")) return;
+                    const [mx, my] = d3.pointer(event, svg.node());
+                    const rad = Math.hypot(mx, my);
+                    if (rad > R + 4 || rad < 6) return clearPast();
+                    let a = Math.atan2(mx, -my);
+                    if (a < 0) a += 2 * Math.PI;
+                    const i = Math.round((a / (2 * Math.PI)) * N) % N;
+                    const doy = r.invert(rad);
+                    const l = lakes[i];
+                    let best = null;
+                    for (const d of l.series) {
+                        if (d.year >= year) break;
+                        const dist = Math.abs(d.v - doy);
+                        if (best == null || dist <= best.dist) best = { yr: d.year, dist };
+                    }
+                    if (!best || best.dist > 8) return clearPast();
+                    if (hovered && hovered.past && hovered.i === i && hovered.yr === best.yr) return;
+                    hovered = { i, yr: best.yr, past: true };
+                    drawPast();
+                    showTip();
+                }).on("pointerleave", (event) => {
+                    if (event.pointerType !== "touch") clearPast();
+                });
+
                 drawShadows(year);
                 drawCurrent(year);
+            }
+
+            function drawPast() {
+                pastG.selectAll("*").remove();
+                if (!hovered || !hovered.past) return;
+                const yr = hovered.yr;
+                pastG.append("path")
+                    .attr("d", segmentsPath(neighborPairs(yearValue(yr))))
+                    .attr("fill", "none").attr("stroke", "#334155").attr("stroke-width", 1.5)
+                    .attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
+                const p = polar(hovered.i, lakes[hovered.i].d[yr]);
+                pastG.append("circle").attr("cx", p[0]).attr("cy", p[1]).attr("r", 4)
+                    .attr("fill", "#334155").attr("stroke", "#fff").attr("stroke-width", 1.5);
+            }
+            function clearPast() {
+                if (!hovered || !hovered.past) return;
+                hovered = null;
+                pastG.selectAll("*").remove();
+                tip.style("display", "none");
             }
 
             function addShadow(y) {
@@ -278,7 +325,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .attr("r", 10).attr("fill", "transparent")
                     .style("cursor", "default")
                     .on("pointerenter pointerdown", (event, d) => {
-                        hovered = { i: d.i, event };
+                        hovered = { i: d.i, past: false };
+                        pastG.selectAll("*").remove();
                         showTip();
                     })
                     .on("pointerleave", (event) => {
@@ -290,13 +338,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 yearLabel.textContent = y;
                 slider.value = y;
                 slider.setAttribute("aria-valuetext", String(y));
+                if (hovered && hovered.past && hovered.yr >= y) clearPast();
                 if (hovered) showTip();
             }
 
             // tooltip: the lake's whole record as a small line graph, with the current year marked
             function showTip() {
                 const l = lakes[hovered.i];
-                const v = l.d[year];
+                const yr = hovered.past ? hovered.yr : year;
+                const v = l.d[yr];
+                const ink = hovered.past ? "#334155" : BLUE;
                 const W = 240, H = 96, m = { top: 6, right: 8, bottom: 16, left: 34 };
                 const first = l.series[0].year;
                 const x = d3.scaleLinear().domain([first, Y1]).range([m.left, W - m.right]);
@@ -320,23 +371,23 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     g += `<path d="${line(rr)}" fill="none" stroke="${BLUE}" stroke-width="1.25" stroke-linejoin="round"/>`;
                 });
                 lone.forEach((d) => { g += `<circle cx="${x(d.year)}" cy="${y(d.v)}" r="1.5" fill="${BLUE}"/>`; });
-                if (year >= first) {
-                    g += `<line x1="${x(year)}" x2="${x(year)}" y1="${m.top}" y2="${H - m.bottom}" stroke="#111827" stroke-width="1"/>`;
-                    if (v != null) g += `<circle cx="${x(year)}" cy="${y(v)}" r="3.5" fill="${BLUE}" stroke="#fff" stroke-width="1.5"/>`;
+                if (yr >= first) {
+                    g += `<line x1="${x(yr)}" x2="${x(yr)}" y1="${m.top}" y2="${H - m.bottom}" stroke="#111827" stroke-width="1"/>`;
+                    if (v != null) g += `<circle cx="${x(yr)}" cy="${y(v)}" r="3.5" fill="${ink}" stroke="#fff" stroke-width="1.5"/>`;
                 }
                 g += `<text x="${m.left}" y="${H - 3}" font-size="9" fill="#9ca3af">${first}</text>`;
                 g += `<text x="${W - m.right}" y="${H - 3}" text-anchor="end" font-size="9" fill="#9ca3af">${Y1}</text>`;
 
                 const head = v != null
-                    ? `<strong>${l.name}</strong><br>Ice out ${fmtDay(v)}, ${year}`
-                    : `<strong>${l.name}</strong><br><span style="color:#6b7280">No record for ${year}</span>`;
+                    ? `<strong>${l.name}</strong><br>Ice out ${fmtDay(v)}, ${yr}`
+                    : `<strong>${l.name}</strong><br><span style="color:#6b7280">No record for ${yr}</span>`;
                 const base = l.base != null
                     ? `<br><span style="color:#6b7280">1950 to 1979 median: ${fmtDay(l.base)}</span>` : "";
                 tip.style("display", "block")
                     .html(`${head}${base}<svg width="${W}" height="${H}" style="display:block;margin-top:6px">${g}</svg>`);
 
                 // place near the lake's point, above it if there is room
-                const px = l.d[year] != null ? polar(hovered.i, l.d[year]) : polar(hovered.i, DOY_OUT);
+                const px = v != null ? polar(hovered.i, v) : polar(hovered.i, DOY_OUT);
                 const off = (mount.clientWidth - size) / 2;
                 const cx = px[0] + size / 2 + off, cy = px[1] + size / 2;
                 const tw = tip.node().offsetWidth, th = tip.node().offsetHeight;
