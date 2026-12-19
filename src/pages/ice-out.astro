@@ -141,8 +141,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 centerText = svg.append("text").attr("text-anchor", "middle")
                     .attr("dominant-baseline", "middle")
                     .attr("font-size", narrow ? 22 : 30).attr("font-weight", 500)
-                    .attr("fill", "#111827").attr("paint-order", "stroke")
-                    .attr("stroke", "#ffffff").attr("stroke-width", 4);
+                    .attr("fill", "#000000");
 
                 tip = d3.select(mount).append("div")
                     .style("position", "absolute").style("display", "none")
