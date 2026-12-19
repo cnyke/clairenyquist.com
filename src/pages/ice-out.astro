@@ -185,9 +185,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 mount.innerHTML = "";
                 size = Math.min(mount.clientWidth || 640, 760);
                 const narrow = size < 520;
-                const pad = narrow ? 18 : 92;
-                R = size / 2 - pad;
-                r = d3.scaleLinear().domain([DOY_IN, DOY_OUT]).range([0, R]);
+                const labelSize = narrow ? 9 : 10;
 
                 // three layers: grid and labels, the shadow canvas, then the lines and points
                 const left = (mount.clientWidth - size) / 2;
@@ -210,6 +208,21 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 countCtx = countCanvas.getContext("2d", { willReadFrequently: true });
                 svg = newSvg();
 
+                // Size the circle so every lake name fits inside the square: measure
+                // each name, then take the largest radius at which the farthest
+                // end of every label still lands within the frame.
+                const probe = back.append("text").attr("font-size", labelSize);
+                let fit = size / 2 - 18;
+                lakes.forEach((l, i) => {
+                    const len = probe.text(l.name).node().getComputedTextLength();
+                    const a = angle(i);
+                    const m = Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)));
+                    fit = Math.min(fit, (size / 2 - 2) / m - 6 - len);
+                });
+                probe.remove();
+                R = fit;
+                r = d3.scaleLinear().domain([DOY_IN, DOY_OUT]).range([0, R]);
+
                 // rings
                 const grid = back.append("g");
                 months.forEach((m) => {
@@ -220,7 +233,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 const ringLabels = svg.append("g").style("pointer-events", "none");
                 months.forEach((m) => {
                     ringLabels.append("text").attr("x", 4).attr("y", r(m.d) + 11)
-                        .attr("font-size", 10).attr("fill", "#000000").text(m.label);
+                        .attr("font-size", labelSize).attr("fill", "#000000").text(m.label);
                 });
                 // spokes
                 grid.selectAll("line").data(lakes).join("line")
@@ -242,9 +255,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .attr("fill", "#6b7280").text("south ▸");
 
                 // lake names around the rim
-                labelG = back.append("g").attr("class", "lake-labels").style("display", narrow ? "none" : null);
+                labelG = back.append("g").attr("class", "lake-labels");
                 labelG.selectAll("text").data(lakes).join("text")
-                    .attr("font-size", 10).attr("fill", "#6b7280")
+                    .attr("font-size", labelSize).attr("fill", "#4b5563")
                     .attr("dominant-baseline", "middle")
                     .attr("transform", (_, i) => {
                         const deg = (angle(i) * 180) / Math.PI - 90;
