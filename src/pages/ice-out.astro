@@ -26,35 +26,83 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         </div>
 
         <div class="max-w-3xl mx-auto">
-            <div class="flex flex-wrap items-center justify-center gap-3 mb-4">
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-3">
                 <button id="play" type="button"
-                    class="px-4 py-1.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-700">
+                    class="px-4 py-1.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">
                     Play
                 </button>
                 <input id="year" type="range" min="1855" max="2026" step="1" value="2026"
-                    aria-label="Year" class="flex-1 min-w-[180px] max-w-md accent-gray-900" />
+                    aria-label="Year" aria-valuetext="2026"
+                    class="flex-1 min-w-[180px] max-w-md accent-gray-900" />
                 <span id="year-label" class="text-sm tabular-nums text-gray-600 w-10">2026</span>
             </div>
 
+            <!-- Key -->
+            <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-gray-600 mb-2" aria-hidden="true">
+                <span class="flex items-center gap-2">
+                    <svg width="28" height="12"><line x1="1" y1="6" x2="27" y2="6" stroke="#1d4ed8" stroke-width="2" /><circle cx="14" cy="6" r="3.5" fill="#1d4ed8" stroke="#fff" stroke-width="1.5" /></svg>
+                    Selected year
+                </span>
+                <span class="flex items-center gap-2">
+                    <svg width="16" height="12"><rect width="16" height="12" rx="2" fill="#1d4ed8" opacity="0.18" /></svg>
+                    Earlier years
+                </span>
+                <span class="flex items-center gap-2">
+                    <svg width="28" height="12"><line x1="1" y1="6" x2="27" y2="6" stroke="#111827" stroke-width="1.25" stroke-dasharray="3 3" /></svg>
+                    1950 to 1979 median
+                </span>
+            </div>
+
             <div id="radar" class="relative w-full select-none" role="img"
-                aria-label="Radar chart. Each spoke is a Minnesota lake, ordered clockwise from the southernmost to the northernmost. Distance from the center is the date the ice went out that spring, from March 1 near the center to June at the edge. Past years remain as faint filled shadows behind the current year, outlined in blue."></div>
+                aria-label="Radar chart. Each spoke is a Minnesota lake, ordered clockwise from the southernmost to the northernmost. Distance from the center is the date the ice went out that spring, from March 1 near the center to June at the edge. A dashed ring marks each lake's 1950 to 1979 median. The selected year is a blue outline; earlier years build up behind it as faint blue shadows."></div>
 
             <p class="text-sm text-gray-500 leading-relaxed mt-4">
                 Each spoke is a lake, ordered clockwise from the southernmost
-                (at the top) to the northernmost. The farther a point sits
-                from the center, the later that spring the ice went out. As
-                the years play, each past spring stays behind as a faint
-                shadow. A lake with no record for a year is skipped, so early
-                years show only the few lakes someone was watching.
+                (Budd, just right of the top) to the northernmost (Rainy, just
+                left of it). The farther a point sits from the center, the
+                later that spring the ice went out. The dashed ring is each
+                lake's 1950 to 1979 median: where the blue outline falls inside
+                it, the ice went out earlier than it used to. As the years
+                play, each past spring stays behind as a faint shadow. The
+                outline breaks wherever a lake has no record, so early years
+                show only the few lakes someone was watching. Click a lake's
+                point or name to see its whole record below.
             </p>
-            <p class="text-sm text-gray-500 leading-relaxed mt-3">
-                Data: Minnesota DNR State Climatology Office ice-out records,
-                reported by citizen observers. Each lake uses its own
-                definition of ice out (fully clear, navigable, or 90 percent
-                open), held steady from year to year. Lakes shown have at
-                least 38 years of records.
-                <a href="/data/mn-ice-out-lakes.json" class="text-blue-600 hover:underline" download>Download the data (JSON)</a>.
-            </p>
+
+            <!-- One lake's record -->
+            <section class="mt-10" aria-labelledby="lake-heading">
+                <div class="flex flex-wrap items-baseline justify-between gap-3 mb-1">
+                    <h2 id="lake-heading" class="text-xl font-medium text-gray-900">One lake's record</h2>
+                    <label class="text-sm text-gray-600">
+                        <span class="sr-only">Choose a lake</span>
+                        <select id="lake-select"
+                            class="border border-gray-300 rounded-md px-2 py-1 text-sm text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"></select>
+                    </label>
+                </div>
+                <p id="lake-summary" class="text-sm text-gray-600 mb-3"></p>
+                <div id="lake-chart" class="relative w-full" role="img"></div>
+            </section>
+
+            <div class="text-sm text-gray-500 leading-relaxed mt-10">
+                <h2 class="text-base font-medium text-gray-900 mb-2">How it was made</h2>
+                <p>
+                    Ice-out dates come from the Minnesota DNR State Climatology
+                    Office's
+                    <a href="https://www.dnr.state.mn.us/ice_out/index.html" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">lake ice-out records</a>,
+                    reported by citizen observers and read from the DNR's
+                    public data service on December 19th, 2026. Each lake uses
+                    its own definition of ice out (fully clear, navigable, or
+                    90 percent open), held steady from year to year. Lakes
+                    shown have at least 38 years of records. When a lake has
+                    more than one report for a year, the chart uses the
+                    median. Dates sit on a 365-day calendar so leap years line
+                    up. The dashed ring appears only for lakes with at least 10
+                    years of records between 1950 and 1979. The trend line in
+                    the lake chart is an ordinary least-squares fit to every
+                    year on record.
+                    <a href="/data/mn-ice-out-lakes.json" class="text-blue-600 hover:underline" download>Download the data (JSON)</a>.
+                </p>
+            </div>
         </div>
     </div>
 
@@ -62,13 +110,28 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     <script is:inline>
         (async function () {
             const mount = document.getElementById("radar");
+            const lakeMount = document.getElementById("lake-chart");
+            const lakeSelect = document.getElementById("lake-select");
+            const lakeSummary = document.getElementById("lake-summary");
             const playBtn = document.getElementById("play");
             const slider = document.getElementById("year");
             const yearLabel = document.getElementById("year-label");
+            const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
             const raw = await d3.json("/data/mn-ice-out-lakes.json");
             const lakes = raw.lakes; // already sorted south to north
             const N = lakes.length;
             const Y0 = 1855, Y1 = 2026;
+            const BLUE = "#1d4ed8";
+
+            // per-lake 1950 to 1979 median, when there are enough years
+            lakes.forEach((l) => {
+                const v = Object.entries(l.d)
+                    .filter(([y]) => +y >= 1950 && +y <= 1979)
+                    .map(([, d]) => d);
+                l.base = v.length >= 10 ? d3.median(v) : null;
+                l.series = Object.entries(l.d).map(([y, d]) => ({ year: +y, v: d }));
+            });
 
             // day of year on a non-leap calendar
             const DOY_IN = 46;  // Feb 15 sits at the center
@@ -79,25 +142,35 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 { label: "May 1", d: 121 },
                 { label: "Jun 1", d: 152 },
             ];
-            const fmtDay = (d) => d3.timeFormat("%B %-d")(new Date(2001, 0, d));
+            const fmtDay = (d) => d3.timeFormat("%B %-d")(new Date(2001, 0, Math.round(d)));
 
             const angle = (i) => (i / N) * 2 * Math.PI; // 0 = straight up, clockwise
-            let size, R, r, svg, shadowG, currentG, labelG, centerText, tip;
+            let size, R, r, svg, baseG, shadowG, currentG, labelG, spokeHi, centerText, tip;
+            let selected = lakes.findIndex((l) => l.name === "Minnetonka");
 
-            function pointsFor(year) {
-                const pts = [];
-                lakes.forEach((l, i) => {
-                    const v = l.d[year];
-                    if (v != null) pts.push({ i, lake: l, v, year });
-                });
-                return pts;
-            }
-            const xy = (p) => {
-                const a = angle(p.i), rr = r(p.v);
+            const polar = (i, v) => {
+                const a = angle(i), rr = r(v);
                 return [Math.sin(a) * rr, -Math.cos(a) * rr];
             };
-            const pathFor = (pts) =>
-                pts.length < 3 ? null : "M" + pts.map((p) => xy(p).join(",")).join("L") + "Z";
+
+            // pairs of neighboring spokes that both have a value
+            function neighborPairs(valueOf) {
+                const pairs = [];
+                for (let i = 0; i < N; i++) {
+                    const j = (i + 1) % N;
+                    const a = valueOf(i), b = valueOf(j);
+                    if (a != null && b != null) pairs.push([i, a, j, b]);
+                }
+                return pairs;
+            }
+            // outline: only segments between neighbors that both reported
+            const segmentsPath = (pairs) =>
+                pairs.map(([i, a, j, b]) => "M" + polar(i, a) + "L" + polar(j, b)).join("");
+            // shadow: one wedge per reported pair, as a single path so the fill never seams
+            const wedgesPath = (pairs) =>
+                pairs.map(([i, a, j, b]) => "M0,0L" + polar(i, a) + "L" + polar(j, b) + "Z").join("");
+
+            const yearValue = (y) => (i) => lakes[i].d[y] ?? null;
 
             function build() {
                 mount.innerHTML = "";
@@ -118,7 +191,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 months.forEach((m) => {
                     grid.append("circle").attr("r", r(m.d))
                         .attr("fill", "none").attr("stroke", "#e5e7eb");
-                    grid.append("text").attr("x", 4).attr("y", -r(m.d) - 3)
+                    grid.append("text").attr("x", 4).attr("y", r(m.d) + 11)
                         .attr("font-size", 10).attr("fill", "#9ca3af").text(m.label);
                 });
                 // spokes
@@ -128,10 +201,26 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .attr("y2", (_, i) => -Math.cos(angle(i)) * R)
                     .attr("stroke", "#f3f4f6");
 
-                // lake names around the rim
+                // where the circle wraps from the northernmost lake back to the southernmost
+                const seamDeg = (-0.5 / N) * 360;
+                const seam = svg.append("g").attr("transform", `rotate(${seamDeg})`);
+                seam.append("line").attr("x1", 0).attr("x2", 0)
+                    .attr("y1", -r(DOY_IN + 4)).attr("y2", -R)
+                    .attr("stroke", "#d1d5db").attr("stroke-dasharray", "1 3");
+                seam.append("text").attr("x", -5).attr("y", -R + 10)
+                    .attr("text-anchor", "end").attr("font-size", 10)
+                    .attr("fill", "#6b7280").text("◂ north");
+                seam.append("text").attr("x", 5).attr("y", -R + 10)
+                    .attr("text-anchor", "start").attr("font-size", 10)
+                    .attr("fill", "#6b7280").text("south ▸");
+
+                spokeHi = svg.append("line").attr("x1", 0).attr("y1", 0)
+                    .attr("stroke", "#9ca3af").attr("stroke-width", 1.5);
+
+                // lake names around the rim (clickable)
                 labelG = svg.append("g").style("display", narrow ? "none" : null);
                 labelG.selectAll("text").data(lakes).join("text")
-                    .attr("font-size", 10).attr("fill", "#6b7280")
+                    .attr("font-size", 10)
                     .attr("dominant-baseline", "middle")
                     .attr("transform", (_, i) => {
                         const deg = (angle(i) * 180) / Math.PI - 90;
@@ -142,10 +231,20 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                         const deg = (angle(i) * 180) / Math.PI - 90;
                         return deg > 90 && deg < 270 ? "end" : "start";
                     })
-                    .text((l) => l.name);
+                    .style("cursor", "pointer")
+                    .text((l) => l.name)
+                    .on("click", (_, l) => selectLake(lakes.indexOf(l)));
 
                 shadowG = svg.append("g");
+                baseG = svg.append("g");
                 currentG = svg.append("g");
+
+                // 1950 to 1979 median: dashed, broken where a lake lacks a baseline
+                baseG.append("path")
+                    .attr("d", segmentsPath(neighborPairs((i) => lakes[i].base)))
+                    .attr("fill", "none").attr("stroke", "#111827")
+                    .attr("stroke-width", 1.25).attr("stroke-dasharray", "3 3")
+                    .attr("stroke-linecap", "round");
 
                 centerText = svg.append("text").attr("text-anchor", "middle")
                     .attr("dominant-baseline", "middle")
@@ -163,13 +262,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
                 drawShadows(year);
                 drawCurrent(year);
+                highlightSpoke();
             }
 
             function addShadow(y) {
-                const p = pathFor(pointsFor(y));
-                if (!p) return;
-                shadowG.append("path").attr("d", p)
-                    .attr("fill", "#1d4ed8").attr("stroke", "none")
+                const pairs = neighborPairs(yearValue(y));
+                if (!pairs.length) return;
+                shadowG.append("path").attr("d", wedgesPath(pairs))
+                    .attr("fill", BLUE).attr("stroke", "none")
                     .attr("opacity", 0.01);
             }
             function drawShadows(upTo) {
@@ -178,37 +278,147 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             }
 
             function drawCurrent(y) {
-                const pts = pointsFor(y);
+                const pts = [];
+                lakes.forEach((l, i) => { if (l.d[y] != null) pts.push({ i, lake: l, v: l.d[y], year: y }); });
                 currentG.selectAll("*").remove();
-                const p = pathFor(pts);
-                if (p) currentG.append("path").attr("d", p)
-                    .attr("fill", "none")
-                    .attr("stroke", "#1d4ed8").attr("stroke-width", 2)
-                    .attr("stroke-linejoin", "round");
-                currentG.selectAll("circle").data(pts).join("circle")
-                    .attr("cx", (d) => xy(d)[0]).attr("cy", (d) => xy(d)[1])
-                    .attr("r", 3.5).attr("fill", "#1d4ed8")
+                currentG.append("path")
+                    .attr("d", segmentsPath(neighborPairs(yearValue(y))))
+                    .attr("fill", "none").attr("stroke", BLUE).attr("stroke-width", 2)
+                    .attr("stroke-linecap", "round");
+                currentG.selectAll("circle.dot").data(pts).join("circle")
+                    .attr("class", "dot")
+                    .attr("cx", (d) => polar(d.i, d.v)[0]).attr("cy", (d) => polar(d.i, d.v)[1])
+                    .attr("r", (d) => (d.i === selected ? 5 : 3.5)).attr("fill", BLUE)
                     .attr("stroke", "#fff").attr("stroke-width", 1.5);
                 // generous invisible hit targets
                 currentG.selectAll("circle.hit").data(pts).join("circle")
                     .attr("class", "hit")
-                    .attr("cx", (d) => xy(d)[0]).attr("cy", (d) => xy(d)[1])
+                    .attr("cx", (d) => polar(d.i, d.v)[0]).attr("cy", (d) => polar(d.i, d.v)[1])
                     .attr("r", 10).attr("fill", "transparent")
-                    .style("cursor", "default")
+                    .style("cursor", "pointer")
                     .on("pointerenter pointerdown", (event, d) => {
+                        const base = d.lake.base != null
+                            ? `<br><span style="color:#6b7280">1950 to 1979 median: ${fmtDay(d.lake.base)}</span>` : "";
                         tip.style("display", "block").html(
-                            `<strong>${d.lake.name}</strong><br>Ice out ${fmtDay(d.v)}, ${d.year}`);
+                            `<strong>${d.lake.name}</strong><br>Ice out ${fmtDay(d.v)}, ${d.year}${base}`);
                         const [mx, my] = d3.pointer(event, mount);
                         const tw = tip.node().offsetWidth;
                         tip.style("left", Math.max(0, Math.min(mount.clientWidth - tw, mx - tw / 2)) + "px")
-                            .style("top", my - 52 + "px");
+                            .style("top", my - (base ? 70 : 52) + "px");
                     })
-                    .on("pointerleave", () => tip.style("display", "none"));
+                    .on("pointerleave", () => tip.style("display", "none"))
+                    .on("click", (_, d) => selectLake(d.i));
                 centerText.text(y);
                 yearLabel.textContent = y;
                 slider.value = y;
+                slider.setAttribute("aria-valuetext", String(y));
+                drawLakeMarker();
             }
 
+            function highlightSpoke() {
+                if (!spokeHi) return;
+                const a = angle(selected);
+                spokeHi.attr("x2", Math.sin(a) * R).attr("y2", -Math.cos(a) * R);
+                labelG.selectAll("text")
+                    .attr("fill", (_, i) => (i === selected ? "#111827" : "#6b7280"))
+                    .attr("font-weight", (_, i) => (i === selected ? 600 : 400));
+            }
+
+            // ---- one lake's record ----
+            lakes.forEach((l, i) => {
+                const o = document.createElement("option");
+                o.value = i;
+                o.textContent = `${l.name} (since ${l.series[0].year})`;
+                lakeSelect.appendChild(o);
+            });
+            lakeSelect.addEventListener("change", () => selectLake(+lakeSelect.value));
+
+            let lx, ly, markerG;
+            function drawLake() {
+                const l = lakes[selected];
+                const s = l.series;
+                lakeMount.innerHTML = "";
+                const W = lakeMount.clientWidth || 640, H = 240;
+                const m = { top: 12, right: 12, bottom: 26, left: 48 };
+                const first = s[0].year;
+                lx = d3.scaleLinear().domain([first, Y1]).range([m.left, W - m.right]);
+                ly = d3.scaleLinear().domain([60, 152]).range([H - m.bottom, m.top]);
+
+                const g = d3.select(lakeMount).append("svg")
+                    .attr("width", W).attr("height", H).style("display", "block");
+                const yt = months.map((d) => d.d);
+                g.append("g").selectAll("line").data(yt).join("line")
+                    .attr("x1", m.left).attr("x2", W - m.right)
+                    .attr("y1", (d) => ly(d)).attr("y2", (d) => ly(d))
+                    .attr("stroke", "#f3f4f6");
+                g.append("g").selectAll("text").data(months).join("text")
+                    .attr("x", m.left - 6).attr("y", (d) => ly(d.d))
+                    .attr("text-anchor", "end").attr("dominant-baseline", "middle")
+                    .attr("font-size", 11).attr("fill", "#6b7280").text((d) => d.label);
+                g.append("g").attr("transform", `translate(0,${H - m.bottom})`)
+                    .call(d3.axisBottom(lx).ticks(Math.min(8, Math.round(W / 80))).tickFormat(d3.format("d")).tickSizeOuter(0))
+                    .call((a) => a.select(".domain").attr("stroke", "#d1d5db"))
+                    .call((a) => a.selectAll("text").attr("fill", "#6b7280").attr("font-size", 11))
+                    .call((a) => a.selectAll("line").attr("stroke", "#d1d5db"));
+
+                if (l.base != null) {
+                    g.append("line")
+                        .attr("x1", lx(Math.max(1950, first))).attr("x2", lx(1979))
+                        .attr("y1", ly(l.base)).attr("y2", ly(l.base))
+                        .attr("stroke", "#111827").attr("stroke-width", 1.25).attr("stroke-dasharray", "3 3");
+                }
+
+                g.append("g").selectAll("circle").data(s).join("circle")
+                    .attr("cx", (d) => lx(d.year)).attr("cy", (d) => ly(d.v))
+                    .attr("r", 2.5).attr("fill", BLUE).attr("opacity", 0.55);
+
+                // least-squares trend over every year on record
+                const xm = d3.mean(s, (d) => d.year), ym = d3.mean(s, (d) => d.v);
+                const slope = d3.sum(s, (d) => (d.year - xm) * (d.v - ym)) / d3.sum(s, (d) => (d.year - xm) ** 2);
+                const fy = (x) => ym + slope * (x - xm);
+                g.append("line")
+                    .attr("x1", lx(first)).attr("x2", lx(Y1))
+                    .attr("y1", ly(fy(first))).attr("y2", ly(fy(Y1)))
+                    .attr("stroke", "#111827").attr("stroke-width", 2);
+
+                markerG = g.append("g");
+                drawLakeMarker();
+
+                const perDecade = Math.abs(slope * 10);
+                const dir = slope < 0 ? "earlier" : "later";
+                const total = Math.abs(slope * (Y1 - first));
+                lakeSummary.textContent =
+                    `${s.length} springs on record since ${first}. The trend line moves ${perDecade.toFixed(1)} days ${dir} per decade, about ${Math.round(total)} days ${dir} over the whole record.` +
+                    (l.base != null ? ` Dashed line: the 1950 to 1979 median, ${fmtDay(l.base)}.` : "");
+                lakeMount.setAttribute("aria-label",
+                    `Ice-out dates for ${l.name}, ${first} to ${Y1}, one dot per year, with a straight trend line. ${lakeSummary.textContent}`);
+            }
+
+            function drawLakeMarker() {
+                if (!markerG) return;
+                markerG.selectAll("*").remove();
+                const l = lakes[selected];
+                if (year < l.series[0].year) return;
+                markerG.append("line")
+                    .attr("x1", lx(year)).attr("x2", lx(year))
+                    .attr("y1", ly(152)).attr("y2", ly(60))
+                    .attr("stroke", "#9ca3af").attr("stroke-width", 1);
+                const v = l.d[year];
+                if (v != null) markerG.append("circle")
+                    .attr("cx", lx(year)).attr("cy", ly(v)).attr("r", 5)
+                    .attr("fill", BLUE).attr("stroke", "#fff").attr("stroke-width", 1.5);
+            }
+
+            function selectLake(i) {
+                selected = i;
+                lakeSelect.value = String(i);
+                document.getElementById("lake-heading").textContent = `${lakes[i].name}, year by year`;
+                highlightSpoke();
+                drawCurrent(year);
+                drawLake();
+            }
+
+            // ---- playback ----
             let year = Y1;
             let timer = null;
             function stop() {
@@ -219,13 +429,17 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             function play() {
                 if (year >= Y1) { year = Y0; drawShadows(year); drawCurrent(year); }
                 playBtn.textContent = "Pause";
+                // with reduced motion, step a decade at a time, slowly
+                const step = reduceMotion.matches ? 10 : 1;
+                const every = reduceMotion.matches ? 1200 : 140;
                 let last = 0;
                 timer = d3.timer((t) => {
-                    if (t - last < 140) return;
+                    if (t - last < every) return;
                     last = t;
                     if (year >= Y1) { stop(); return; }
-                    addShadow(year);
-                    year += 1;
+                    const next = Math.min(Y1, year + step);
+                    for (let y = year; y < next; y++) addShadow(y);
+                    year = next;
                     drawCurrent(year);
                 });
             }
@@ -238,12 +452,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             });
 
             build();
+            selectLake(selected);
             let raf, lastW = mount.clientWidth;
             window.addEventListener("resize", () => {
                 if (mount.clientWidth === lastW) return;
                 lastW = mount.clientWidth;
                 cancelAnimationFrame(raf);
-                raf = requestAnimationFrame(build);
+                raf = requestAnimationFrame(() => { build(); drawLake(); });
             });
         })();
     </script>
