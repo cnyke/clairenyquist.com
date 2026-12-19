@@ -22,6 +22,7 @@ const description =
 //   titleBlend    — explicit mix-blend-mode override (e.g. "multiply"
 //                   deepens whatever the letters sit on).
 const works = [
+    // Newest first: the grid fills left to right, top to bottom, in this order.
     {
         href: "/ice-out",
         // The radar replaying every spring from 1855 to 2026
@@ -82,30 +83,14 @@ const works = [
         blurb: "Every species recorded in one Northeast Minneapolis neighborhood, each drawn as line art of the organism itself and tinted its own color, chickadees to slime molds.",
     },
     {
-        href: "/minnesota-bryophytes",
-        gif: "/images/gifs/minnesota-bryophytes.webp",
-        w: 656,
-        h: 720,
-        title: "Minnesota Mosses",
-        titleColor: "#386a48",
-        blurb: "A century of moss observations built into a 3D map you can turn in your hands. Bar height is how much was recorded, and the stacked colors are taxonomic orders.",
-    },
-    {
-        href: "/malaria",
-        gif: "/images/gifs/malaria.webp",
-        w: 570,
-        h: 730,
-        title: "Mosquitoes, Malaria & Sickle Cell",
-        titleColor: "#274593",
-        blurb: "A scrolling atlas of how mosquito range, malaria burden and sickle cell trait fall across the same ground, and the evolutionary pressure that links them.",
-    },
-    {
-        href: "/themet",
-        gif: "/images/gifs/themet.webp",
-        w: 772,
-        h: 812,
-        title: "The Met Collection",
-        blurb: "Explore the Metropolitan Museum of Art collections.",
+        href: "/audiobooks",
+        gif: "/images/gifs/audiobooks.webp",
+        still: true,
+        w: 1100,
+        h: 904,
+        title: "Audiobooks",
+        titleColor: "#000000",
+        blurb: "An Audible library as one long bookshelf: every spine colored from its cover art, its thickness the book's length, its height the year of release.",
     },
     {
         href: "/wilddyeplants",
@@ -117,32 +102,6 @@ const works = [
         // arc, so the plant names read through the letters.
         titleColor: "rgba(132, 204, 22, 0.7)",
         blurb: "A radial index of plants that yield dye, arranged by the color each one gives up.",
-    },
-    {
-        href: "/exoplanets",
-        gif: "/images/gifs/exoplanets.webp",
-        w: 600,
-        h: 520,
-        title: "Exoplanet Discoveries",
-        // Difference-blended complement: renders as the sampled green
-        // (#3eac1d) over the white background and inverts where the
-        // exoplanet dots pass under the text.
-        titleColor: "#c153e2",
-        titleKeepBlend: true,
-        blurb: "Every confirmed exoplanet by distance, mass and the method that found it, showing how detection has reached steadily farther from Earth.",
-    },
-    {
-        href: "/ai-models-timeline",
-        gif: "/images/gifs/ai-models-timeline.webp",
-        w: 668,
-        h: 768,
-        title: "AI Models Timeline",
-        // Difference-blended complement: renders as the chart's purple
-        // (#b27df1) over the near-white background and inverts where
-        // the dots/bars pass under the text.
-        titleColor: "#4d820e",
-        titleKeepBlend: true,
-        blurb: "Notable AI models year by year from Epoch AI data, colored by the organization that trained them.",
     },
     {
         href: "/stanford-torus-explorer",
@@ -166,6 +125,66 @@ const works = [
         blurb: "Estimated incidence, detected cases and deaths for every country from 2000 onward, drawn from WHO program data.",
     },
     {
+        href: "/malaria",
+        gif: "/images/gifs/malaria.webp",
+        w: 570,
+        h: 730,
+        title: "Mosquitoes, Malaria & Sickle Cell",
+        titleColor: "#274593",
+        blurb: "A scrolling atlas of how mosquito range, malaria burden and sickle cell trait fall across the same ground, and the evolutionary pressure that links them.",
+    },
+    {
+        href: "/themet",
+        gif: "/images/gifs/themet.webp",
+        w: 772,
+        h: 812,
+        title: "The Met Collection",
+        blurb: "Explore the Metropolitan Museum of Art collections.",
+    },
+    {
+        href: "/meps",
+        gif: "/images/gifs/meps.webp",
+        w: 830,
+        h: 898,
+        title: "Medical Expenditure Panel Survey",
+        blurb: "Healthcare use, spending and insurance coverage across American households, normalized so variables measured in different units can be read side by side.",
+    },
+    {
+        href: "/exoplanets",
+        gif: "/images/gifs/exoplanets.webp",
+        w: 600,
+        h: 520,
+        title: "Exoplanet Discoveries",
+        // Difference-blended complement: renders as the sampled green
+        // (#3eac1d) over the white background and inverts where the
+        // exoplanet dots pass under the text.
+        titleColor: "#c153e2",
+        titleKeepBlend: true,
+        blurb: "Every confirmed exoplanet by distance, mass and the method that found it, showing how detection has reached steadily farther from Earth.",
+    },
+    {
+        href: "/minnesota-bryophytes",
+        gif: "/images/gifs/minnesota-bryophytes.webp",
+        w: 656,
+        h: 720,
+        title: "Minnesota Mosses",
+        titleColor: "#386a48",
+        blurb: "A century of moss observations built into a 3D map you can turn in your hands. Bar height is how much was recorded, and the stacked colors are taxonomic orders.",
+    },
+    {
+        href: "/ai-models-timeline",
+        gif: "/images/gifs/ai-models-timeline.webp",
+        w: 668,
+        h: 768,
+        title: "AI Models Timeline",
+        // Difference-blended complement: renders as the chart's purple
+        // (#b27df1) over the near-white background and inverts where
+        // the dots/bars pass under the text.
+        titleColor: "#4d820e",
+        titleKeepBlend: true,
+        blurb: "Notable AI models year by year from Epoch AI data, colored by the organization that trained them.",
+    },
+    {
         href: "/octopuses",
         gif: "/images/gifs/octopuses.webp",
         w: 772,
@@ -178,24 +197,6 @@ const works = [
         titleKeepBlend: true,
         titleLines: ["Octo-", "puses"],
         blurb: "Where octopus species have been observed worldwide, species by species across a quarter century of records.",
-    },
-    {
-        href: "/meps",
-        gif: "/images/gifs/meps.webp",
-        w: 830,
-        h: 898,
-        title: "Medical Expenditure Panel Survey",
-        blurb: "Healthcare use, spending and insurance coverage across American households, normalized so variables measured in different units can be read side by side.",
-    },
-    {
-        href: "/audiobooks",
-        gif: "/images/gifs/audiobooks.webp",
-        still: true,
-        w: 1100,
-        h: 904,
-        title: "Audiobooks",
-        titleColor: "#000000",
-        blurb: "An Audible library as one long bookshelf: every spine colored from its cover art, its thickness the book's length, its height the year of release.",
     },
 ];
 ---
@@ -303,36 +304,53 @@ const works = [
                 }
             </div>
             <script is:inline>
-                // Shuffle the cards on every load. Runs synchronously right
-                // after the grid parses, so the order is set before first
-                // paint. The two still images (no data-gif) are kept apart.
+                // Lay the cards out in list order (newest first): each card
+                // goes into whichever column is shortest, so the newest
+                // pieces fill the top row and the oldest sit at the bottom.
+                // Runs right after the grid parses, before first paint, and
+                // again only when the column count changes.
                 (function () {
                     var c = document.querySelector(".masonry-container");
                     if (!c) return;
                     var items = Array.prototype.slice.call(c.children);
-                    for (var i = items.length - 1; i > 0; i--) {
-                        var j = Math.floor(Math.random() * (i + 1));
-                        var t = items[i];
-                        items[i] = items[j];
-                        items[j] = t;
+                    var cols = 0;
+                    function count() {
+                        if (window.matchMedia("(min-width: 1200px)").matches) return 3;
+                        if (window.matchMedia("(min-width: 768px)").matches) return 2;
+                        return 1;
                     }
-                    var isStill = function (el) {
-                        var img = el.querySelector("img");
-                        return img && !img.hasAttribute("data-gif");
-                    };
-                    for (var k = 0; k + 1 < items.length; k++) {
-                        if (isStill(items[k]) && isStill(items[k + 1])) {
-                            var target = (k + 3) % items.length;
-                            if (isStill(items[target]))
-                                target = (target + 1) % items.length;
-                            var s = items[k + 1];
-                            items[k + 1] = items[target];
-                            items[target] = s;
+                    function layout() {
+                        var n = count();
+                        if (n === cols) return;
+                        cols = n;
+                        c.classList.add("js-cols");
+                        c.innerHTML = "";
+                        var columns = [];
+                        for (var k = 0; k < n; k++) {
+                            var col = document.createElement("div");
+                            col.className = "masonry-col";
+                            // inline: Astro's scoped CSS doesn't reach elements made here
+                            col.style.flex = "1 1 0";
+                            col.style.minWidth = "0";
+                            c.appendChild(col);
+                            columns.push(col);
                         }
+                        // card height from its image's declared size (no waiting on
+                        // image loads) plus its caption, in column-width units
+                        var heights = columns.map(function () { return 0; });
+                        items.forEach(function (el) {
+                            var img = el.querySelector("img");
+                            var w = +img.getAttribute("width") || 1;
+                            var h = +img.getAttribute("height") || 1;
+                            var k = heights.indexOf(Math.min.apply(null, heights));
+                            columns[k].appendChild(el);
+                            var cap = el.querySelector(".card-blurb");
+                            var colW = columns[k].offsetWidth || 1;
+                            heights[k] += h / w + ((cap ? cap.offsetHeight : 60) + 32) / colW;
+                        });
                     }
-                    items.forEach(function (el) {
-                        c.appendChild(el);
-                    });
+                    layout();
+                    window.addEventListener("resize", layout);
                 })();
             </script>
         </div>
@@ -348,10 +366,20 @@ const works = [
             max-width: 100%;
         }
 
+        /* Set by the layout script: explicit columns filled in date order */
+        .masonry-container.js-cols {
+            column-count: initial;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
         @media (min-width: 768px) {
             .masonry-container {
                 column-count: 2;
                 column-gap: 2rem;
+            }
+            .masonry-container.js-cols {
+                gap: 2rem;
             }
             .masonry-item {
                 margin-bottom: 2rem;
