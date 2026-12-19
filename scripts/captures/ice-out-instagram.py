@@ -5,7 +5,7 @@
 
 
 The key sits above the radar, lake names and date rings stay on, and the
-chart plays 1855 to 2026 at 0.1 s per year, then holds on 2026 for 3 s.
+chart runs 1855 forward to 2026 and back again in 18 s, so it loops seamlessly.
 Run from the repo root after `npm run build`:
 
 Writes media/ice-out-grid.mp4 or media/ice-out-story.mp4 (media/ is not committed).
@@ -18,9 +18,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 S = tempfile.gettempdir()
 FPS = 30
-PER_YEAR = 3       # 0.1 s per year
-START_HOLD = 15    # half a second on 1855 before it starts
-END_HOLD = 90      # 3 s on 2026
+TOTAL = 18 * FPS   # forward and back in 18 s
+START_HOLD = 9     # 0.3 s on 1855 (the loop point)
+TURN_HOLD = 21     # 0.7 s on 2026 before heading back
 STORY = "--story" in sys.argv
 OUT_W, OUT_H = (1080, 1920) if STORY else (1080, 1350)
 # Stories cover the top ~250px and bottom ~340px with their own buttons;
@@ -106,12 +106,25 @@ try:
         d.text(((OUT_W - fw) // 2 - fb[0], fy - fb[1]), FOOTER, font=FOOTER_FONT, fill=FOOTER_COLOR)
         return frame
 
-    ch.js(sety % 1855); time.sleep(0.15)
-    frames += [grab()] * START_HOLD
-    for yr in range(1856, 2027):
+    # one picture per year; a year looks the same going forward or back
+    shots = {}
+    for yr in range(1855, 2027):
         ch.js(sety % yr)
-        time.sleep(0.04)
-        frames += [grab()] * (END_HOLD if yr == 2026 else PER_YEAR)
+        time.sleep(0.15 if yr == 1855 else 0.04)
+        shots[yr] = grab()
+
+    # 1855 -> 2026 -> 1855, spreading the frames left after the two holds
+    # evenly over the 342 year steps
+    steps = list(range(1856, 2027)) + list(range(2025, 1854, -1))
+    per = (TOTAL - START_HOLD - TURN_HOLD) / len(steps)
+    frames += [shots[1855]] * START_HOLD
+    acc = 0.0
+    for k, yr in enumerate(steps):
+        acc += per
+        n = int(round(acc)) - int(round(acc - per))
+        frames += [shots[yr]] * n
+        if yr == 2026 and k == 170:
+            frames += [shots[2026]] * TURN_HOLD
 finally:
     ch.close(); httpd.shutdown()
 
