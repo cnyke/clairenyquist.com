@@ -18,6 +18,7 @@ const description =
 //   titleKeepBlend — keep difference blending even with a titleColor set.
 //   titleLines    — explicit line breaks for the fitted title.
 //   titleSmall    — small static title in the upper left, not fitted.
+//   badge         — lines for a small yellow circle in the top right (e.g. ["NEW", "VIZ"]).
 //   titleBlend    — explicit mix-blend-mode override (e.g. "multiply"
 //                   deepens whatever the letters sit on).
 const works = [
@@ -32,6 +33,7 @@ const works = [
         // The current-year stroke.
         titleColor: "#1d4ed8",
         titleLines: ["ICE", "OUT"],
+        badge: ["NEW", "VIZ"],
         blurb: "When the ice went out on 43 Minnesota lakes each spring from 1855 to 2026, as a radar chart that plays through time.",
     },
     {
@@ -291,6 +293,9 @@ const works = [
                                         </span>
                                     )}
                                 </span>
+                                {w.badge && (
+                                    <span class="new-badge" set:html={w.badge.join("<br>")} />
+                                )}
                             </div>
                             <p class="card-blurb">{w.blurb}</p>
                         </a>
@@ -379,6 +384,28 @@ const works = [
 
         /* Natural image sizing - no cropping for masonry */
         .masonry-item img,
+        /* Small yellow "NEW VIZ" circle in a card's top right corner */
+        .new-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 5;
+            width: 58px;
+            height: 58px;
+            border-radius: 9999px;
+            background: #facc15;
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: 0.04em;
+            pointer-events: none;
+        }
+
         .masonry-item video {
             display: block;
             width: 100%;
