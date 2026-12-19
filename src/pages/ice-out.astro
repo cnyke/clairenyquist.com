@@ -136,8 +136,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             // pairs of neighboring spokes that both have a value
             function neighborPairs(valueOf) {
                 const pairs = [];
-                for (let i = 0; i < N; i++) {
-                    const j = (i + 1) % N;
+                // stops at the northernmost lake: no line across the north/south seam
+                for (let i = 0; i < N - 1; i++) {
+                    const j = i + 1;
                     const a = valueOf(i), b = valueOf(j);
                     if (a != null && b != null) pairs.push([i, a, j, b]);
                 }
@@ -217,9 +218,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 baseG = svg.append("g");
                 currentG = svg.append("g");
 
-                // 1950 to 1979 median: gray, broken where a lake lacks a baseline
+                // 1950 to 1979 median: gray, one open line from the southernmost lake
+                // round to the northernmost, stepping over lakes without a baseline
+                const basePts = [];
+                lakes.forEach((l, i) => { if (l.base != null) basePts.push(polar(i, l.base)); });
                 baseG.append("path")
-                    .attr("d", segmentsPath(neighborPairs((i) => lakes[i].base)))
+                    .attr("d", "M" + basePts.join("L"))
                     .attr("fill", "none").attr("stroke", "#9ca3af")
                     .attr("stroke-width", 2).attr("stroke-linejoin", "round")
                     .attr("stroke-linecap", "round");
