@@ -471,7 +471,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 playBtn.textContent = "Pause";
                 // with reduced motion, step a decade at a time, slowly
                 const step = reduceMotion.matches ? 10 : 1;
-                const every = reduceMotion.matches ? 1200 : 140;
+                const every = reduceMotion.matches ? 1200 : 90;
                 let last = 0;
                 timer = d3.timer((t) => {
                     if (t - last < every) return;
