@@ -29,8 +29,13 @@ SAFE_TOP, SAFE_BOTTOM = (250, 340) if STORY else (0, 0)
 SLUG = "ice-out-story" if STORY else "ice-out-grid"
 # Big title above the chart, same blue and face as the gallery card
 TITLE = "ICE OUT"
-TITLE_FONT = ImageFont.truetype(os.path.expanduser("~/Library/Fonts/SpaceGrotesk-Bold.ttf"),
-                                200 if STORY else 150)
+_FACE = os.path.expanduser("~/Library/Fonts/SpaceGrotesk-Bold.ttf")
+# One size for both lines: as big as allowed, but the wider line
+# ("on MN lakes") must fit the frame width with a margin
+_size = 200 if STORY else 150
+while _size > 40 and ImageFont.truetype(_FACE, _size).getlength("on MN lakes") > OUT_W - 2 * 60:
+    _size -= 2
+TITLE_FONT = ImageFont.truetype(_FACE, _size)
 TITLE_COLOR = (0x1d, 0x4e, 0xd8)
 # Line under the chart: same face, size and blue as the title, so the two read
 # as one phrase, "ICE OUT ... on MN lakes"
