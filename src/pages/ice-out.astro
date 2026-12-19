@@ -28,14 +28,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             </div>
 
             <div id="radar" class="relative w-full select-none" role="img"
-                aria-label="Radar chart. Each spoke is a Minnesota lake, ordered clockwise from the southernmost to the northernmost. Distance from the center is the date the ice went out that spring, from March 1 near the center to June at the edge. Past years remain as faint outlines behind the current year."></div>
+                aria-label="Radar chart. Each spoke is a Minnesota lake, ordered clockwise from the southernmost to the northernmost. Distance from the center is the date the ice went out that spring, from March 1 near the center to June at the edge. Past years remain as faint filled shadows behind the current year, outlined in blue."></div>
 
             <p class="text-sm text-gray-500 leading-relaxed mt-4">
                 Each spoke is a lake, ordered clockwise from the southernmost
                 (at the top) to the northernmost. The farther a point sits
                 from the center, the later that spring the ice went out. As
                 the years play, each past spring stays behind as a faint
-                outline. A lake with no record for a year is skipped, so early
+                shadow. A lake with no record for a year is skipped, so early
                 years show only the few lakes someone was watching.
             </p>
             <p class="text-sm text-gray-500 leading-relaxed mt-3">
@@ -161,8 +161,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 const p = pathFor(pointsFor(y));
                 if (!p) return;
                 shadowG.append("path").attr("d", p)
-                    .attr("fill", "none").attr("stroke", "#64748b")
-                    .attr("stroke-width", 1).attr("opacity", 0.3);
+                    .attr("fill", "#334155").attr("stroke", "none")
+                    .attr("opacity", 0.04);
             }
             function drawShadows(upTo) {
                 shadowG.selectAll("*").remove();
@@ -174,7 +174,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 currentG.selectAll("*").remove();
                 const p = pathFor(pts);
                 if (p) currentG.append("path").attr("d", p)
-                    .attr("fill", "#3b82f6").attr("fill-opacity", 0.12)
+                    .attr("fill", "none")
                     .attr("stroke", "#1d4ed8").attr("stroke-width", 2)
                     .attr("stroke-linejoin", "round");
                 currentG.selectAll("circle").data(pts).join("circle")
