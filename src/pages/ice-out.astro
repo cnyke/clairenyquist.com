@@ -25,7 +25,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             </p>
         </div>
 
-        <div class="max-w-3xl mx-auto">
+        <div class="max-w-5xl mx-auto">
             <div class="flex flex-wrap items-center justify-center gap-3 mb-3">
                 <button id="play" type="button"
                     class="px-4 py-1.5 rounded-full bg-gray-900 text-white text-sm font-medium hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">
@@ -53,10 +53,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 </span>
             </div>
 
-            <div id="radar" class="relative w-full select-none" role="img"
+            <div class="lg:flex lg:items-center lg:gap-6">
+            <div id="radar" class="relative w-full lg:flex-1 lg:min-w-0 select-none" role="img"
                 aria-label="Radar chart. Each spoke is a Minnesota lake, ordered clockwise from the southernmost to the northernmost. Distance from the center is the date the ice went out that spring, from March 1 near the center to June at the edge. A gray ring marks each lake's 1950 to 1979 median. The selected year is a blue outline; earlier years build up behind it as faint blue shadows."></div>
+            <!-- Lake detail: sits beside the chart (below it on narrow screens) so it never covers the radar -->
+            <aside id="lake-panel"
+                class="mt-4 lg:mt-0 lg:w-[272px] shrink-0 rounded-md border border-gray-200 p-3 text-[13px] leading-snug text-gray-900 bg-white"></aside>
+            </div>
 
-            <p class="text-sm text-gray-500 leading-relaxed mt-4">
+            <p class="max-w-3xl mx-auto text-sm text-gray-500 leading-relaxed mt-4">
                 Each spoke is a lake, ordered clockwise from the southernmost
                 (Budd, just right of the top) to the northernmost (Rainy, just
                 left of it). The farther a point sits from the center, the
@@ -66,11 +71,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 play, each past spring stays behind as a faint shadow. The
                 outline breaks wherever a lake has no record, so early years
                 show only the few lakes someone was watching. Hover over or tap a
-                lake's point to see its whole record, or move across the
-                shadows to pick out a past year.
+                lake's point to see its whole record in the panel, or move
+                across the shadows to pick out a past year.
             </p>
 
-            <div class="text-sm text-gray-500 leading-relaxed mt-10">
+            <div class="max-w-3xl mx-auto text-sm text-gray-500 leading-relaxed mt-10">
                 <h2 class="text-base font-medium text-gray-900 mb-2">How it was made</h2>
                 <p>
                     Ice-out dates come from the Minnesota DNR State Climatology
@@ -127,7 +132,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             const fmtDay = (d) => d3.timeFormat("%B %-d")(new Date(2001, 0, Math.round(d)));
 
             const angle = (i) => (i / N) * 2 * Math.PI; // 0 = straight up, clockwise
-            let size, R, r, svg, baseG, shadowG, pastG, currentG, labelG, centerText, tip, hovered = null;
+            let size, R, r, svg, baseG, shadowG, pastG, currentG, labelG, centerText;
+            const tip = d3.select("#lake-panel");
+            const panel = tip.node();
+            // the panel always shows one lake; it starts on Minnetonka, the longest record
+            let hovered = { i: lakes.findIndex((l) => l.name === "Minnetonka"), past: false };
 
             const polar = (i, v) => {
                 const a = angle(i), rr = r(v);
@@ -235,15 +244,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     .attr("font-size", narrow ? 22 : 30).attr("font-weight", 500)
                     .attr("fill", "#000000");
 
-                tip = d3.select(mount).append("div")
-                    .style("position", "absolute").style("display", "none")
-                    .style("pointer-events", "none").style("background", "#fff")
-                    .style("border", "1px solid #e5e7eb").style("border-radius", "6px")
-                    .style("box-shadow", "0 2px 6px rgba(0,0,0,0.12)")
-                    .style("padding", "8px 10px").style("font-size", "13px")
-                    .style("line-height", "1.4").style("color", "#111827")
-                    .style("white-space", "nowrap").style("z-index", "10");
-
                 // hover anywhere in the shadows: find the past spring nearest the pointer on that lake's spoke
                 svg.on("pointermove pointerdown", (event) => {
                     if (event.target.classList && event.target.classList.contains("hit")) return;
@@ -288,9 +288,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             }
             function clearPast() {
                 if (!hovered || !hovered.past) return;
-                hovered = null;
+                hovered = { i: hovered.i, past: false };
                 pastG.selectAll("*").remove();
-                tip.style("display", "none");
+                showTip();
             }
 
             function addShadow(y) {
@@ -329,11 +329,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                         pastG.selectAll("*").remove();
                         showTip();
                     })
-                    .on("pointerleave", (event) => {
-                        if (event.pointerType === "touch") return;
-                        hovered = null;
-                        tip.style("display", "none");
-                    });
+                    ;
                 centerText.text(y);
                 yearLabel.textContent = y;
                 slider.value = y;
@@ -348,7 +344,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 const yr = hovered.past ? hovered.yr : year;
                 const v = l.d[yr];
                 const ink = hovered.past ? "#334155" : BLUE;
-                const W = 240, H = 96, m = { top: 6, right: 8, bottom: 16, left: 34 };
+                const W = Math.max(220, Math.min(420, panel.clientWidth - 26)), H = 104, m = { top: 6, right: 8, bottom: 16, left: 34 };
                 const first = l.series[0].year;
                 const x = d3.scaleLinear().domain([first, Y1]).range([m.left, W - m.right]);
                 const y = d3.scaleLinear().domain([60, 152]).range([H - m.bottom, m.top]);
@@ -383,17 +379,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     : `<strong>${l.name}</strong><br><span style="color:#6b7280">No record for ${yr}</span>`;
                 const base = l.base != null
                     ? `<br><span style="color:#6b7280">1950 to 1979 median: ${fmtDay(l.base)}</span>` : "";
-                tip.style("display", "block")
-                    .html(`${head}${base}<svg width="${W}" height="${H}" style="display:block;margin-top:6px">${g}</svg>`);
-
-                // place near the lake's point, above it if there is room
-                const px = v != null ? polar(hovered.i, v) : polar(hovered.i, DOY_OUT);
-                const off = (mount.clientWidth - size) / 2;
-                const cx = px[0] + size / 2 + off, cy = px[1] + size / 2;
-                const tw = tip.node().offsetWidth, th = tip.node().offsetHeight;
-                const left = Math.max(0, Math.min(mount.clientWidth - tw, cx - tw / 2));
-                const top = cy - th - 14 >= 0 ? cy - th - 14 : cy + 14;
-                tip.style("left", left + "px").style("top", top + "px");
+                tip.html(`${head}${base}<svg width="${W}" height="${H}" style="display:block;margin-top:8px">${g}</svg>`);
             }
 
             // ---- playback ----
