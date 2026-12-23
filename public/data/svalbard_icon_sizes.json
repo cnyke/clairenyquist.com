@@ -1,0 +1,426 @@
+{
+ "algae": [
+  13,
+  15
+ ],
+ "amphipod": [
+  12,
+  8
+ ],
+ "anemone": [
+  17,
+  17
+ ],
+ "arctic-char": [
+  24,
+  11
+ ],
+ "arctic-fox": [
+  25,
+  17
+ ],
+ "arctic-tern": [
+  19,
+  14
+ ],
+ "arrow-worm": [
+  10,
+  6
+ ],
+ "barnacle": [
+  12,
+  10
+ ],
+ "barnacle-goose": [
+  17,
+  20
+ ],
+ "basket-star": [
+  19,
+  18
+ ],
+ "bearded-seal": [
+  33,
+  13
+ ],
+ "beluga": [
+  38,
+  13
+ ],
+ "bird": [
+  19,
+  16
+ ],
+ "bistort": [
+  8,
+  17
+ ],
+ "bivalve": [
+  18,
+  13
+ ],
+ "bowhead": [
+  39,
+  14
+ ],
+ "bristle-worm": [
+  15,
+  8
+ ],
+ "brittle-star": [
+  16,
+  15
+ ],
+ "bryozoan": [
+  13,
+  12
+ ],
+ "buttercup": [
+  10,
+  14
+ ],
+ "capelin": [
+  25,
+  9
+ ],
+ "chiton": [
+  12,
+  9
+ ],
+ "comb-jelly": [
+  11,
+  15
+ ],
+ "copepod": [
+  13,
+  9
+ ],
+ "cottongrass": [
+  13,
+  18
+ ],
+ "crab": [
+  16,
+  14
+ ],
+ "crustacean": [
+  14,
+  9
+ ],
+ "diatom": [
+  9,
+  9
+ ],
+ "diver": [
+  28,
+  13
+ ],
+ "eelpout": [
+  28,
+  9
+ ],
+ "eider": [
+  25,
+  13
+ ],
+ "feather-star": [
+  18,
+  17
+ ],
+ "fish": [
+  24,
+  11
+ ],
+ "flatfish": [
+  21,
+  14
+ ],
+ "flatworm": [
+  13,
+  10
+ ],
+ "flower": [
+  11,
+  14
+ ],
+ "foram": [
+  9,
+  9
+ ],
+ "fulmar": [
+  27,
+  13
+ ],
+ "glaucous-gull": [
+  20,
+  18
+ ],
+ "greenland-shark": [
+  34,
+  12
+ ],
+ "guillemot": [
+  12,
+  20
+ ],
+ "hermit-crab": [
+  17,
+  14
+ ],
+ "horsetail": [
+  8,
+  17
+ ],
+ "hydroid": [
+  12,
+  15
+ ],
+ "insect": [
+  9,
+  12
+ ],
+ "isopod": [
+  13,
+  8
+ ],
+ "jellyfish": [
+  12,
+  20
+ ],
+ "kelp": [
+  12,
+  22
+ ],
+ "kittiwake": [
+  29,
+  14
+ ],
+ "krill": [
+  23,
+  9
+ ],
+ "lichen": [
+  14,
+  13
+ ],
+ "little-auk": [
+  14,
+  18
+ ],
+ "lumpsucker": [
+  20,
+  14
+ ],
+ "midge": [
+  14,
+  11
+ ],
+ "mite": [
+  9,
+  8
+ ],
+ "mollusk": [
+  13,
+  12
+ ],
+ "moss": [
+  14,
+  11
+ ],
+ "moss-campion": [
+  18,
+  12
+ ],
+ "mountain-avens": [
+  11,
+  15
+ ],
+ "mushroom": [
+  11,
+  13
+ ],
+ "narwhal": [
+  37,
+  11
+ ],
+ "nudibranch": [
+  15,
+  10
+ ],
+ "octopus": [
+  22,
+  20
+ ],
+ "ostracod": [
+  13,
+  8
+ ],
+ "peanut-worm": [
+  11,
+  8
+ ],
+ "polar-bear": [
+  32,
+  18
+ ],
+ "polar-cod": [
+  23,
+  11
+ ],
+ "polar-willow": [
+  20,
+  13
+ ],
+ "ptarmigan": [
+  19,
+  16
+ ],
+ "puffin": [
+  13,
+  18
+ ],
+ "purple-saxifrage": [
+  21,
+  13
+ ],
+ "red-algae": [
+  17,
+  16
+ ],
+ "reindeer": [
+  20,
+  20
+ ],
+ "ribbon-worm": [
+  13,
+  8
+ ],
+ "ringed-seal": [
+  29,
+  12
+ ],
+ "rockweed": [
+  13,
+  18
+ ],
+ "rorqual": [
+  33,
+  11
+ ],
+ "rotifer": [
+  8,
+  9
+ ],
+ "roundworm": [
+  9,
+  6
+ ],
+ "sandpiper": [
+  19,
+  15
+ ],
+ "scallop": [
+  14,
+  13
+ ],
+ "sculpin": [
+  22,
+  12
+ ],
+ "scurvygrass": [
+  9,
+  14
+ ],
+ "sea-angel": [
+  14,
+  15
+ ],
+ "sea-butterfly": [
+  12,
+  11
+ ],
+ "sea-cucumber": [
+  25,
+  10
+ ],
+ "sea-snail": [
+  21,
+  11
+ ],
+ "sea-spider": [
+  18,
+  14
+ ],
+ "sea-squirt": [
+  14,
+  13
+ ],
+ "sea-star": [
+  20,
+  17
+ ],
+ "shrimp": [
+  17,
+  10
+ ],
+ "skua": [
+  25,
+  14
+ ],
+ "snailfish": [
+  25,
+  10
+ ],
+ "snow-bunting": [
+  18,
+  15
+ ],
+ "soft-coral": [
+  21,
+  18
+ ],
+ "spider": [
+  10,
+  12
+ ],
+ "spider-crab": [
+  23,
+  14
+ ],
+ "sponge": [
+  13,
+  18
+ ],
+ "springtail": [
+  13,
+  8
+ ],
+ "squid": [
+  25,
+  12
+ ],
+ "svalbard-poppy": [
+  10,
+  18
+ ],
+ "tardigrade": [
+  13,
+  9
+ ],
+ "urchin": [
+  18,
+  17
+ ],
+ "vole": [
+  22,
+  12
+ ],
+ "walrus": [
+  26,
+  16
+ ],
+ "whelk": [
+  9,
+  15
+ ]
+}

@@ -1,0 +1,959 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+    title="Svalbard | Claire Nyquist"
+    description="Three quarters of a million species records from the Svalbard archipelago and the sea around it, each a small dot colored by its species, with the nearest creatures drawn under the cursor."
+>
+    <!-- start the data downloads before the map libraries arrive -->
+    <link slot="head" rel="preload" href="/data/svalbard_points.csv" as="fetch" crossorigin="anonymous" />
+    <link slot="head" rel="preload" href="/data/svalbard_species.json" as="fetch" crossorigin="anonymous" />
+    <link slot="head" rel="preload" href="/data/svalbard_groups.json" as="fetch" crossorigin="anonymous" />
+    <link slot="head" rel="preload" href="/data/svalbard_icon_sizes.json" as="fetch" crossorigin="anonymous" />
+    <div class="px-4 py-8">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-6xl name-gradient mb-4">
+                Svalbard
+            </h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                Click once to select. Click twice for observation information.
+            </p>
+            <p
+                class="text-lg text-gray-600 max-w-4xl mx-auto leading-relaxed mt-4"
+            >
+                The species occurrences recorded in the Global Biodiversity
+                Information Facility for the Svalbard archipelago and the
+                Greenland Sea, Barents Sea and Arctic Ocean waters around it,
+                mapped where each was observed. Each dot is one species at
+                the spot where it was recorded,
+                colored by its species: every species has its own shade,
+                drawn from its group&rsquo;s color, so the birds run warm,
+                the fishes blue, the plants green. The creatures nearest your
+                cursor (or finger) are drawn around it, one for a lone record
+                and up to ten, ringed outward, where the records crowd;
+                click to hold them, then pick one for details and a photo
+                where one was shared.
+            </p>
+        </div>
+
+        <div style="width:100vw; margin-left:calc(50% - 50vw);">
+            <div
+                id="map"
+                class="w-full border-y border-gray-200"
+                style="height: 90vh; min-height: 600px; background:#dcdde0;"
+            >
+                <div id="map-loading" role="status" aria-live="polite">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span>Loading 750,000 records&hellip;</span>
+                </div>
+            </div>
+            <p id="touch-hint" class="text-sm text-gray-500 mt-2 text-center">
+                &nbsp;
+            </p>
+            <p id="stat-line" class="text-sm text-gray-500 mt-2 text-center"></p>
+        </div>
+
+        <div class="max-w-4xl mx-auto mt-10 text-xs text-gray-400 space-y-2">
+            <p id="data-citation">
+                <strong class="text-gray-500">Data:</strong> GBIF occurrence
+                records inside a box from 10&deg; to 35&deg; E and 74&deg; to
+                81&deg; N, which takes in Bj&oslash;rn&oslash;ya, Hopen,
+                Kvit&oslash;ya and the open sea between them. Fossils, records
+                of absence, and records with no species name are left out
+                (that last cut removes most of the DNA samples of bacteria
+                and other microbes). Repeat records of one species within
+                about 100 m share a dot. Contributing datasets, largest
+                first: <a href="https://www.gbif.org/dataset/b124e1e0-4755-430f-9eab-894f25a9b59c" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">Norwegian Species Observation Service</a> (162,136 records, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY 4.0</a>); <a href="https://www.gbif.org/dataset/3f8c5321-4081-46fc-84ef-27c12735c3a5" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">IMR Occurrences of fish from research and rental vessels from 2000</a> (104,089 records, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY 4.0</a>); <a href="https://www.gbif.org/dataset/4fa7b334-ce0d-4e88-aaae-2e0c138d049e" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">EOD – eBird Observation Dataset</a> (79,640 records, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY 4.0</a>); <a href="https://www.gbif.org/dataset/7b634023-7bd3-4d64-806a-90f5c0465750" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">svalbardflora.no</a> (23,987 records, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY 4.0</a>); <a href="https://www.gbif.org/dataset/8a863029-f435-446a-821e-275f4f641165" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">Observation.org, Nature data from around the World</a> (23,866 records, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY-NC 4.0</a>); <a href="https://www.gbif.org/dataset/9aef1508-dfcf-447e-bb4a-cf6ee66832eb" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">IO PAN Arctic Zooplankton</a> (20,331 records, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY-NC 4.0</a>); <a href="https://www.gbif.org/dataset/50c9509d-22c7-4a22-a47d-8c48425ef4a7" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">iNaturalist Research-grade Observations</a> (19,815 records, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY-NC 4.0</a>); <a href="https://www.gbif.org/dataset/e45c7d91-81c6-4455-86e3-2965a5739b1f" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">Vascular Plant Herbarium, Oslo (O) UiO</a> (14,927 records, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY 4.0</a>); and 303,118 records from 871 smaller
+                collections published through GBIF. Each dataset carries its own
+                license (CC0 1.0, CC BY 4.0 or CC BY-NC 4.0); the download as a
+                whole is <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">CC BY-NC 4.0</a>.
+                Common names are the vernacular names GBIF carries for each
+                species, some of them Norwegian. GBIF reflects what
+                observers and surveys have recorded and shared, not a
+                complete inventory. Citation: GBIF.org (23 December 2026)
+                GBIF Occurrence Download <a
+                    href="https://doi.org/10.15468/dl.2agcnf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >https://doi.org/10.15468/dl.2agcnf</a
+                >. Global Biodiversity Information Facility, <a
+                    href="https://www.gbif.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">gbif.org</a
+                >.
+            </p>
+            <p>
+                <strong class="text-gray-500">Photos:</strong> where an
+                observer shared a photo with a record, the first one in the
+                download licensed CC0, CC BY or CC BY-NC is shown in that
+                species&rsquo; popup. It is credited to its photographer
+                (where the image names none, the record&rsquo;s observer or
+                its publishing dataset), with a link to the GBIF record it
+                came from and to its <a
+                    href="https://creativecommons.org/licenses/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >Creative Commons license</a
+                >; photos remain the work of their creators.
+            </p>
+            <p>
+                <strong class="text-gray-500">Icons:</strong> line-art icon
+                set generated with Google Gemini for this page, in the style
+                of the <a
+                    href="/nonhuman-neighbors"
+                    class="underline hover:text-gray-600">Nonhuman Neighbors</a
+                > set, then cut out, recolored and matched to species
+                by taxonomy; an icon shows a species&rsquo; group, not
+                always the species itself. Species colors are assigned, not
+                observed: each is a shade of its group&rsquo;s color.
+            </p>
+            <p>
+                <strong class="text-gray-500">Basemap:</strong> &copy; <a
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >OpenStreetMap contributors</a
+                >, basemap by <a
+                    href="https://carto.com/attributions"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CARTO</a
+                >.
+            </p>
+            <p>
+                <strong class="text-gray-500">Built with:</strong>
+                <a
+                    href="https://leafletjs.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">Leaflet</a
+                >, <a href="https://maplibre.org" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">MapLibre GL JS</a> with
+                maplibre-gl-leaflet, and d3-dsv for CSV parsing.
+            </p>
+        </div>
+    </div>
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css"
+    />
+    <script is:inline src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"
+    ></script>
+    <script is:inline src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.min.js"
+    ></script>
+    <script is:inline src="https://cdn.jsdelivr.net/npm/d3-dsv@3/dist/d3-dsv.min.js"
+    ></script>
+
+    <style is:global>
+        @media (max-width: 640px) {
+            #map {
+                height: 85vh !important;
+                min-height: 480px !important;
+            }
+        }
+        #species-popup {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            z-index: 1100;
+            width: 250px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            padding: 10px 12px;
+            font-family: "Helvetica Neue", Inter, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        #species-popup-close {
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            font-size: 16px;
+            color: #9ca3af;
+            background: none;
+            border: none;
+            cursor: pointer;
+            line-height: 1;
+        }
+        #species-popup-close:hover {
+            color: #374151;
+        }
+        .method-legend {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-family: "Helvetica Neue", Inter, sans-serif;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #374151;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+        }
+        .method-legend .legend-title {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .method-legend .sw {
+            display: inline-block;
+            width: 30px;
+            height: 9px;
+            border-radius: 5px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .method-legend .legend-row {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: 0;
+            padding: 0 2px;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .method-legend .legend-row:hover {
+            background: #f3f4f6;
+        }
+        .method-legend .legend-row.picked {
+            background: #eef2ff;
+            font-weight: 600;
+        }
+        .method-legend .legend-row[aria-pressed="false"] {
+            color: #b0b5bd;
+        }
+        .method-legend .legend-row[aria-pressed="false"] .sw {
+            opacity: 0.2;
+        }
+        .method-legend .legend-all {
+            margin-top: 4px;
+            background: none;
+            border: 0;
+            padding: 0 2px;
+            font: inherit;
+            color: #2563eb;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .method-legend .n {
+            color: #9ca3af;
+            margin-left: 4px;
+        }
+        @media (max-width: 640px) {
+            .method-legend {
+                font-size: 10.5px;
+                line-height: 1.55;
+                padding: 6px 8px;
+            }
+        }
+        #map-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #e5e7eb;
+            border-radius: 999px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+            font: 13px/1 "Helvetica Neue", Inter, sans-serif;
+            color: #4b5563;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #map-loading .spinner {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid #d1d5db;
+            border-top-color: #2f7fb8;
+            animation: map-spin 0.8s linear infinite;
+        }
+        @keyframes map-spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #map-loading .spinner {
+                animation-duration: 2.4s;
+            }
+        }
+        #dot-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+        #critter-ring {
+            position: absolute;
+            inset: 0;
+            z-index: 650;
+            pointer-events: none;
+        }
+        #critter-ring .ring-lines {
+            position: absolute;
+            inset: 0;
+            overflow: visible;
+        }
+        #critter-ring .critter {
+            position: absolute;
+            object-fit: contain;
+        }
+        #critter-ring .disc {
+            position: absolute;
+            border-radius: 50%;
+            background: #fff;
+        }
+        #critter-ring.pinned .critter {
+            pointer-events: auto;
+            cursor: pointer;
+        }
+    </style>
+
+    <script is:inline>
+        (function () {
+            // Data from scripts/coral/svalbard/build_map.py:
+            //   svalbard_species.json  [name, common, group, icon, color,
+            //                           records, photo, photoBy, photoLicense,
+            //                           photo's GBIF record id]
+            //   svalbard_points.csv    lat*1000, lon*1000, species, records,
+            //                           first year, last year (one dot each)
+            //   svalbard_groups.json   legend
+            // Icons: scripts/coral/generate_icons.py --place svalbard
+            const ICON_DIR = "/images/svalbard-icons/";
+            const DOT_R = window.innerWidth < 640 ? 1.1 : 1.35;
+
+            const CARTO_KEY = "cb1_2dkj_1_342baac3afde83e980fa4eb1";
+            const map = L.map("map", {
+                zoomSnap: 0,
+                scrollWheelZoom: false,
+                maxZoom: 18,
+                minZoom: 3,
+            });
+            const base = L.maplibreGL({
+                style: `https://basemaps.cartocdn.com/gl/positron-gl-style/style.json?key=${CARTO_KEY}`,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            }).addTo(map);
+            const LAND = "#ffffff";
+            const SEA = "#dcdde0";
+            function restyle(gl) {
+                const set = (id, prop, v) => gl.getLayer(id) && gl.setPaintProperty(id, prop, v);
+                set("background", "background-color", LAND);
+                ["landcover", "park_national_park", "park_nature_reserve", "landuse_residential", "landuse"].forEach((id) =>
+                    set(id, "fill-opacity", 0));
+                set("water", "fill-color", SEA);
+                set("building", "fill-color", "#eceef0");
+                (gl.getStyle().layers || []).forEach((l) => {
+                    if (l.type === "line" && /^waterway|^water/.test(l.id)) set(l.id, "line-color", SEA);
+                });
+            }
+            base.on("add", () => {
+                const gl = base.getMaplibreMap && base.getMaplibreMap();
+                if (!gl) return;
+                if (gl.isStyleLoaded()) restyle(gl);
+                gl.on("style.load", () => restyle(gl));
+            });
+
+            // The whole archipelago, Bjørnøya to Kvitøya
+            map.fitBounds([[74.25, 10.2], [80.9, 33.8]], { padding: [8, 8] });
+
+            // Icons are black line art; tinted per species at runtime
+            const baseImgs = {};
+            function preloadIcon(name) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onerror = () => resolve();
+                    img.onload = () => { refreshPending(name); resolve(); };
+                    img.src = ICON_DIR + name + ".png";
+                    baseImgs[name] = img;
+                });
+            }
+
+            // A critter drawn before its drawing arrived holds a blank
+            // placeholder tagged with its key; swap in the real one now
+            function refreshPending(name) {
+                document.querySelectorAll('img[src^="data:image/gif"]').forEach((el) => {
+                    const k = decodeURIComponent((el.getAttribute("src").split("#")[1]) || "");
+                    const cut = k.lastIndexOf("|");
+                    if (cut > 0 && k.slice(0, cut) === name) el.src = tintedSrc(name, k.slice(cut + 1));
+                });
+            }
+            const srcCache = {};
+            function tintedSrc(icon, color) {
+                const key = icon + "|" + color;
+                if (!srcCache[key]) {
+                    const img = baseImgs[icon];
+                    // a drawing not loaded (yet): nothing to tint, nothing cached
+                    if (!img || !img.naturalWidth) return "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#" + encodeURIComponent(key);
+                    const c = document.createElement("canvas");
+                    c.width = img.naturalWidth;
+                    c.height = img.naturalHeight;
+                    const ctx = c.getContext("2d");
+                    ctx.drawImage(img, 0, 0);
+                    ctx.globalCompositeOperation = "source-in";
+                    ctx.fillStyle = color;
+                    ctx.fillRect(0, 0, c.width, c.height);
+                    // solid strokes: the line art's partial (gray) pixels
+                    // go to full strength; only the anti-aliased edge fades
+                    const id = ctx.getImageData(0, 0, c.width, c.height);
+                    for (let i = 3; i < id.data.length; i += 4) id.data[i] = Math.min(255, id.data[i] * 3);
+                    ctx.putImageData(id, 0, 0);
+                    srcCache[key] = c.toDataURL();
+                }
+                return srcCache[key];
+            }
+            function hash01(str) {
+                let h = 2166136261;
+                for (let i = 0; i < str.length; i++) {
+                    h ^= str.charCodeAt(i);
+                    h = Math.imul(h, 16777619);
+                }
+                return ((h >>> 0) % 100000) / 100000;
+            }
+            function licenseShort(url) {
+                const m = (url || "").match(/licenses\/([a-z-]+)\/([0-9.]+)/i);
+                if (m) return `CC ${m[1].toUpperCase()} ${m[2]}`;
+                return /publicdomain/.test(url || "") ? "CC0" : "";
+            }
+            // GBIF text (names, photo credits) goes into HTML: escape it
+            const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+            const yearsLabel = (a, b) => (!a ? "" : !b || a === b ? String(a) : `${a}–${b}`);
+
+            Promise.all([
+                fetch("/data/svalbard_species.json").then((r) => r.json()),
+                fetch("/data/svalbard_groups.json").then((r) => r.json()),
+                fetch("/data/svalbard_icon_sizes.json").then((r) => r.json()),
+                fetch("/data/svalbard_points.csv").then((r) => r.text()),
+            ]).then(([SP, GROUPS, SIZES, csvText]) => {
+                // drawings load alongside and never hold up the dots
+                new Set(SP.map((s) => s[3])).forEach(preloadIcon);
+                return [SP, GROUPS, SIZES, csvText];
+            }).then(([SP, GROUPS, SIZES, csvText]) => {
+                const species = SP.map((s) => ({
+                    name: esc(s[0]), common: esc(s[1]), icon: s[3], color: s[4], total: s[5],
+                    photo: esc(s[6]), photoBy: esc((s[7] || "").replace(/\s*[;|]\s*/g, ", ")), photoLicense: esc(s[8]), photoId: s[9],
+                    size: SIZES[s[3]] || [18, 18],
+                }));
+                // each species' group is an index into groups.json
+                const groupOf = (s) => GROUPS[SP[s][2]].name;
+
+                // Points into flat typed arrays: world coordinates (0..1
+                // Web Mercator), species index, records, years
+                const rows = d3.csvParseRows(csvText);
+                const N = rows.length - 1;
+                const wx = new Float64Array(N), wy = new Float64Array(N);
+                const lat = new Float64Array(N), lon = new Float64Array(N);
+                const spi = new Uint16Array(N), cnt = new Uint32Array(N);
+                const y0 = new Uint16Array(N), y1 = new Uint16Array(N);
+                for (let i = 0; i < N; i++) {
+                    const r = rows[i + 1];
+                    const la = +r[0] / 1000, lo = +r[1] / 1000;
+                    lat[i] = la; lon[i] = lo;
+                    wx[i] = (lo + 180) / 360;
+                    const s = Math.sin((la * Math.PI) / 180);
+                    wy[i] = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+                    spi[i] = +r[2];
+                    cnt[i] = +r[3] || 1;
+                    y0[i] = +r[4] || 0;
+                    y1[i] = +r[5] || +r[4] || 0;
+                }
+                // species colors as RGB, for stamping dots into pixels
+                const RGB = new Uint8Array(species.length * 3);
+                species.forEach((sp, k) => {
+                    const h = parseInt(sp.color.slice(1), 16);
+                    RGB[k * 3] = h >> 16; RGB[k * 3 + 1] = (h >> 8) & 255; RGB[k * 3 + 2] = h & 255;
+                });
+
+                // One canvas for every dot, redrawn when the view settles.
+                // It sits in Leaflet's map pane so it pans with the map, and
+                // reaches PAD of the view past every edge, so a drag reveals
+                // dots already drawn (a long drag redraws mid-drag).
+                const canvas = document.createElement("canvas");
+                canvas.id = "dot-canvas";
+                const pane = map.createPane("dots");
+                pane.style.zIndex = 450;
+                pane.appendChild(canvas);
+                const ctx = canvas.getContext("2d");
+                const dpr = window.devicePixelRatio || 1;
+                let px = new Float32Array(N), py = new Float32Array(N); // container px
+                function project() {
+                    const z = map.getZoom();
+                    const ws = 256 * Math.pow(2, z);
+                    const o = map.getPixelOrigin();
+                    const tl = map.containerPointToLayerPoint([0, 0]);
+                    const ox = o.x + tl.x, oy = o.y + tl.y;
+                    for (let i = 0; i < N; i++) {
+                        px[i] = wx[i] * ws - ox;
+                        py[i] = wy[i] * ws - oy;
+                    }
+                    return tl;
+                }
+                const PAD = 0.3;
+                let lastTl = null, padX = 0, padY = 0;
+                function draw() {
+                    const size = map.getSize();
+                    padX = Math.round(size.x * PAD);
+                    padY = Math.round(size.y * PAD);
+                    const cw = size.x + 2 * padX, ch = size.y + 2 * padY;
+                    // sharp on retina, but capped near 12 megapixels
+                    const k = Math.min(dpr, Math.sqrt(12e6 / (cw * ch)));
+                    const W = Math.round(cw * k), H = Math.round(ch * k);
+                    canvas.width = W;
+                    canvas.height = H;
+                    canvas.style.width = cw + "px";
+                    canvas.style.height = ch + "px";
+                    const tl = project();
+                    lastTl = tl;
+                    L.DomUtil.setPosition(canvas, tl.subtract([padX, padY]));
+                    // Dots go straight into the pixel buffer in one pass
+                    // (a canvas path per species was far slower): each is a
+                    // small antialiased disc at 85% opacity, drawn in data
+                    // order, so the rarer species land on top.
+                    const img = ctx.createImageData(W, H);
+                    const d = img.data;
+                    const r = DOT_R * k, R = Math.ceil(r + 0.5);
+                    const kern = [];
+                    for (let dy = -R; dy <= R; dy++)
+                        for (let dx = -R; dx <= R; dx++) {
+                            const cov = Math.min(1, Math.max(0, r + 0.5 - Math.hypot(dx, dy)));
+                            if (cov > 0) kern.push(dx, dy, cov * 0.85);
+                        }
+                    const offX = padX * k, offY = padY * k;
+                    for (let i = 0; i < N; i++) {
+                        const si = spi[i];
+                        if (!groupOn[spGroup[si]]) continue;
+                        const cx = Math.round(px[i] * k + offX), cy = Math.round(py[i] * k + offY);
+                        if (cx < -R || cy < -R || cx >= W + R || cy >= H + R) continue;
+                        const cr = RGB[si * 3], cg = RGB[si * 3 + 1], cb = RGB[si * 3 + 2];
+                        for (let q = 0; q < kern.length; q += 3) {
+                            const x = cx + kern[q], y = cy + kern[q + 1];
+                            if (x < 0 || y < 0 || x >= W || y >= H) continue;
+                            const o = (y * W + x) * 4;
+                            const a = kern[q + 2], da = d[o + 3] / 255;
+                            const oa = a + da * (1 - a);
+                            const w = da * (1 - a);
+                            d[o] = (cr * a + d[o] * w) / oa;
+                            d[o + 1] = (cg * a + d[o + 1] * w) / oa;
+                            d[o + 2] = (cb * a + d[o + 2] * w) / oa;
+                            d[o + 3] = oa * 255;
+                        }
+                    }
+                    ctx.putImageData(img, 0, 0);
+                    canvas.style.display = "";
+                }
+                let dragRaf = 0;
+                map.on("move", () => {
+                    if (!lastTl || dragRaf) return;
+                    const dd = map.containerPointToLayerPoint([0, 0]).subtract(lastTl);
+                    if (Math.abs(dd.x) > padX * 0.8 || Math.abs(dd.y) > padY * 0.8)
+                        dragRaf = requestAnimationFrame(() => {
+                            dragRaf = 0;
+                            draw();
+                        });
+                });
+                map.on("zoomstart", () => (canvas.style.display = "none"));
+                map.on("moveend", () => {
+                    draw();
+                    buildGrid();
+                    render();
+                });
+
+                // Legend: groups, each a gradient of its species' shades.
+                // It is also the filter: click a group to hide or show it.
+                const shades = GROUPS.map((g) => []);
+                const spGroup = Uint8Array.from(SP, (s) => s[2]);
+                const groupOn = GROUPS.map(() => true);
+                const shown = (i) => groupOn[spGroup[spi[i]]];
+                species.forEach((s, i) => {
+                    if (shades[spGroup[i]].length < 6) shades[spGroup[i]].push(s.color);
+                });
+                const Legend = L.Control.extend({
+                    options: { position: "bottomleft" },
+                    onAdd: () => {
+                        const el = L.DomUtil.create("div", "method-legend");
+                        L.DomEvent.disableClickPropagation(el);
+                        L.DomEvent.disableScrollPropagation(el);
+                        el.innerHTML =
+                            `<div class="legend-title">Each species its own shade <span class="n">click a group to show only it</span></div>` +
+                            GROUPS.map((g, i) => {
+                                const c = shades[i].length > 1 ? shades[i] : [g.color, g.color];
+                                return `<button type="button" class="legend-row" data-g="${i}" aria-pressed="true"><span class="sw" style="background:linear-gradient(90deg,${c.join(",")})"></span>${g.name} <span class="n">${g.species.toLocaleString()} species</span></button>`;
+                            }).join("") +
+                            `<button type="button" class="legend-all" hidden>Show all</button>`;
+                        const all = el.querySelector(".legend-all");
+                        const sync = () => {
+                            const allOn = groupOn.every(Boolean);
+                            el.querySelectorAll(".legend-row").forEach((b) => {
+                                const on = groupOn[+b.dataset.g];
+                                b.setAttribute("aria-pressed", on ? "true" : "false");
+                                // highlight the chosen group(s) when filtering
+                                b.classList.toggle("picked", on && !allOn);
+                            });
+                            all.hidden = allOn;
+                            hidePopup();
+                            clearAll();
+                            draw();
+                            buildGrid();
+                            render();
+                        };
+                        el.querySelectorAll(".legend-row").forEach((b) =>
+                            b.addEventListener("click", (e) => {
+                                const g = +b.dataset.g;
+                                const allOn = groupOn.every(Boolean);
+                                const only = groupOn.filter(Boolean).length === 1 && groupOn[g];
+                                if (e.shiftKey || e.metaKey || e.ctrlKey) {
+                                    // shift/cmd-click: add or remove this group
+                                    if (allOn) groupOn.forEach((_, k) => (groupOn[k] = k === g));
+                                    else groupOn[g] = !groupOn[g];
+                                    if (!groupOn.some(Boolean)) groupOn.fill(true);
+                                } else if (only) {
+                                    // clicking the one shown group again: show all
+                                    groupOn.fill(true);
+                                } else {
+                                    // click: show only this group
+                                    groupOn.forEach((_, k) => (groupOn[k] = k === g));
+                                }
+                                sync();
+                            }));
+                        all.addEventListener("click", () => {
+                            groupOn.fill(true);
+                            sync();
+                        });
+                        return el;
+                    },
+                });
+                map.addControl(new Legend());
+
+                // Popup in page space, so a tall photo can leave the map
+                const mapEl = document.getElementById("map");
+                const mapWrap = mapEl.parentElement;
+                mapWrap.style.position = "relative";
+                const pop = document.createElement("div");
+                pop.id = "species-popup";
+                pop.style.display = "none";
+                mapWrap.appendChild(pop);
+                let popLatLng = null;
+                function positionPopup() {
+                    if (!popLatLng) return;
+                    const pt = map.latLngToContainerPoint(popLatLng);
+                    const half = pop.offsetWidth / 2 || 125;
+                    const x = Math.max(half + 8, Math.min(window.innerWidth - half - 8, mapEl.offsetLeft + pt.x));
+                    const below = mapEl.getBoundingClientRect().top + pt.y - pop.offsetHeight - 22 < 8;
+                    pop.style.transform = below ? "translate(-50%, 0)" : "translate(-50%, -100%)";
+                    pop.style.left = x + "px";
+                    pop.style.top = mapEl.offsetTop + pt.y + (below ? 14 : -14) + "px";
+                }
+                function hidePopup() {
+                    popLatLng = null;
+                    pop.style.display = "none";
+                }
+                function showPopup(latlng, html) {
+                    pop.innerHTML = `<button id="species-popup-close" aria-label="Close">×</button>` + html;
+                    pop.querySelector("#species-popup-close").addEventListener("click", hidePopup);
+                    popLatLng = latlng;
+                    pop.style.display = "block";
+                    positionPopup();
+                    pop.querySelectorAll("img").forEach((img) => img.addEventListener("load", positionPopup));
+                    // Photo or drawing: the drawing shows while the photo
+                    // loads; a photo that arrives replaces it, and one that
+                    // fails (it would show as a broken "?") is removed, with
+                    // its credit, leaving the drawing
+                    const ph = pop.querySelector(".pop-photo");
+                    if (ph) {
+                        const dr = pop.querySelector(".pop-drawing");
+                        const good = () => {
+                            if (!ph.naturalWidth) return bad();
+                            ph.style.display = "block";
+                            if (dr) dr.remove();
+                            positionPopup();
+                        };
+                        const bad = () => {
+                            ph.remove();
+                            pop.querySelectorAll(".pop-credit").forEach((c) => c.remove());
+                            positionPopup();
+                        };
+                        if (ph.complete) good();
+                        else {
+                            ph.addEventListener("load", good);
+                            ph.addEventListener("error", bad);
+                        }
+                    }
+                }
+                map.on("move zoomend", positionPopup);
+
+                function popupHtml(i) {
+                    const s = species[spi[i]];
+                    let h = "";
+                    const bh = 110;
+                    const bw = Math.min(220, Math.round((bh * s.size[0]) / s.size[1]));
+                    h += `<img class="pop-drawing" src="${tintedSrc(s.icon, s.color)}" alt="" style="display:block;margin:2px auto 8px;width:${bw}px;height:${Math.round((bw * s.size[1]) / s.size[0])}px">`;
+                    if (s.photo) {
+                        const src = s.photo.replace("/original.", "/medium.");
+                        h += `<img class="pop-photo" src="${src}" alt="${s.common || s.name}" style="width:220px;height:auto;max-height:300px;object-fit:contain;border-radius:6px;margin-bottom:6px;display:none">`;
+                    }
+                    if (s.common) h += `<strong>${s.common}</strong><br>`;
+                    h += `<em>${s.name}</em>`;
+                    h += `<br><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.color};margin-right:5px"></span><span style="color:#666">${groupOf(spi[i])}</span>`;
+                    h += `<br>${cnt[i].toLocaleString()} record${cnt[i] === 1 ? "" : "s"} here`;
+                    const yl = yearsLabel(y0[i], y1[i]);
+                    if (yl) h += ` · ${yl}`;
+                    if (s.total > cnt[i]) h += `<br>${s.total.toLocaleString()} records of this species around Svalbard`;
+                    if (s.photo) {
+                        const ls = licenseShort(s.photoLicense);
+                        const lic = ls ? `, <a href="${s.photoLicense}" target="_blank" rel="noopener noreferrer" style="color:#999;text-decoration:underline">${ls}</a>` : "";
+                        const rec = s.photoId ? `<a href="https://www.gbif.org/occurrence/${s.photoId}" target="_blank" rel="noopener noreferrer" style="color:#999;text-decoration:underline">GBIF record</a>` : "GBIF";
+                        h += `<span class="pop-credit"><br><span style="color:#999;font-size:11px">Photo of this species: ${s.photoBy}${lic}, via ${rec}</span></span>`;
+                    }
+                    return h;
+                }
+
+                // Critter ring: the nearest species, drawn around the cursor
+                const RING_REACH = 60;
+                const DISC_D = window.innerWidth < 640 ? 46 : 62;
+                const NEAREST_MAX = window.innerWidth < 640 ? 8 : 10;
+                const UNDER_R = window.innerWidth < 640 ? 20 : 30;
+                const NEAR_R = 60;
+                const RING_R = window.innerWidth < 640 ? 160 : 320;
+                const ring = document.createElement("div");
+                ring.id = "critter-ring";
+                mapEl.appendChild(ring);
+                L.DomEvent.disableClickPropagation(ring);
+                let grid = new Map();
+                function buildGrid() {
+                    grid = new Map();
+                    const size = map.getSize();
+                    const m = RING_R + 10;
+                    for (let i = 0; i < N; i++) {
+                        const x = px[i], y = py[i];
+                        if (x < -m || y < -m || x > size.x + m || y > size.y + m || !shown(i)) continue;
+                        const k = Math.floor(x / RING_REACH) + "|" + Math.floor(y / RING_REACH);
+                        let c = grid.get(k);
+                        if (!c) grid.set(k, (c = []));
+                        c.push(i);
+                    }
+                }
+                let lastTally = 0;
+                function nearest(pt) {
+                    // px/py were computed for the settled view; the grid is
+                    // rebuilt on every moveend, so they match the screen
+                    const span = Math.ceil(RING_R / RING_REACH) + 1;
+                    const gx = Math.floor(pt.x / RING_REACH), gy = Math.floor(pt.y / RING_REACH);
+                    const bySp = new Map();
+                    for (let dy = -span; dy <= span; dy++)
+                        for (let dx = -span; dx <= span; dx++)
+                            (grid.get(gx + dx + "|" + (gy + dy)) || []).forEach((i) => {
+                                const d = Math.hypot(px[i] - pt.x, py[i] - pt.y);
+                                if (d > RING_R) return;
+                                const prev = bySp.get(spi[i]);
+                                if (!prev || d < prev.d) bySp.set(spi[i], { i, p: { x: px[i], y: py[i] }, d });
+                            });
+                    lastTally = bySp.size;
+                    const sorted = [...bySp.values()].sort((a, b) => a.d - b.d);
+                    if (!sorted.length || sorted[0].d > NEAR_R) return [];
+                    const under = sorted.filter((f) => f.d <= UNDER_R).length;
+                    return sorted.slice(0, Math.min(NEAREST_MAX, Math.max(1, under))).reverse();
+                }
+                let pinned = false;
+                function drawRing(pt, items, pin) {
+                    pinned = !!pin;
+                    ring.classList.toggle("pinned", pinned);
+                    if (!items.length) {
+                        ring.innerHTML = "";
+                        return;
+                    }
+                    // each critter sits in a white disc of diameter D,
+                    // scaled so its whole drawing fits inside the circle
+                    const D = DISC_D;
+                    const W = mapEl.clientWidth, H = mapEl.clientHeight;
+                    const near = items.slice().reverse();
+                    const placed = [];
+                    const boxes = [];
+                    const hit = (bx) => boxes.some((q) => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]);
+                    let waiting = near.map((f) => ({ f, a: Math.atan2(f.p.y - pt.y, f.p.x - pt.x) }));
+                    let r = D * 1.25 + 34;
+                    for (let ringNo = 0; waiting.length && ringNo < 12; ringNo++, r += D * 0.9 + 18) {
+                        const nSlots = Math.max(4, Math.floor((2 * Math.PI * r) / (D * 1.1)));
+                        const free = new Array(nSlots).fill(true);
+                        const next = [];
+                        for (const o of waiting) {
+                            const baseA = ((o.a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                            const k0 = Math.round((baseA / (2 * Math.PI)) * nSlots) % nSlots;
+                            let done = false;
+                            for (let t = 0; t < nSlots && !done; t++) {
+                                const k = (k0 + (t % 2 ? -(t + 1) / 2 : t / 2) + nSlots) % nSlots;
+                                if (!free[k]) continue;
+                                const a = (2 * Math.PI * k) / nSlots;
+                                const cx = pt.x + r * Math.cos(a), cy = pt.y + r * Math.sin(a);
+                                if (cx - D / 2 < 4 || cx + D / 2 > W - 4 || cy - D / 2 < 4 || cy + D / 2 > H - 4) continue;
+                                const bx = [cx - D / 2 - 4, cy - D / 2 - 4, cx + D / 2 + 4, cy + D / 2 + 4];
+                                if (hit(bx)) continue;
+                                free[k] = false;
+                                boxes.push(bx);
+                                placed.push({ f: o.f, cx, cy });
+                                done = true;
+                            }
+                            if (!done) next.push(o);
+                        }
+                        waiting = next;
+                    }
+                    let svg = `<svg class="ring-lines" width="100%" height="100%">`;
+                    let imgs = "";
+                    placed.reverse().forEach(({ f, cx, cy }) => {
+                        const k = items.indexOf(f);
+                        const s = species[spi[f.i]];
+                        // hairline from the dot to the disc's edge
+                        const dx = f.p.x - cx, dy = f.p.y - cy, dl = Math.hypot(dx, dy) || 1;
+                        const ex = cx + (dx / dl) * (D / 2), ey = cy + (dy / dl) * (D / 2);
+                        svg += `<line x1="${f.p.x}" y1="${f.p.y}" x2="${ex}" y2="${ey}" stroke="${s.color}" stroke-opacity="0.6" stroke-width="1"/>`;
+                        svg += `<circle cx="${f.p.x}" cy="${f.p.y}" r="${DOT_R + 0.4}" fill="${s.color}"/>`;
+                        svg += `<circle cx="${f.p.x}" cy="${f.p.y}" r="${DOT_R + 2.2}" fill="none" stroke="${s.color}" stroke-width="1.3"/>`;
+                        const name = s.common || s.name;
+                        const flip = ["Mammals", "Birds", "Fishes"].includes(groupOf(spi[f.i])) && hash01(s.name + "|" + f.i) < 0.5;
+                        // the drawing's diagonal fits the circle, with a margin
+                        const sc = (D * 0.86) / Math.hypot(s.size[0], s.size[1]);
+                        const iw = Math.round(s.size[0] * sc), ih = Math.round(s.size[1] * sc);
+                        imgs += `<span class="disc" style="left:${cx - D / 2}px;top:${cy - D / 2}px;width:${D}px;height:${D}px"></span>`;
+                        imgs += `<img class="critter" data-k="${k}" src="${tintedSrc(s.icon, s.color)}" alt="${name}" title="${name}" style="left:${cx - iw / 2}px;top:${cy - ih / 2}px;width:${iw}px;height:${ih}px${flip ? ";transform:scaleX(-1)" : ""}">`;
+                    });
+                    ring.innerHTML = svg + "</svg>" + imgs;
+                    ring.querySelectorAll(".critter").forEach((img) => {
+                        const f = items[+img.dataset.k];
+                        img.addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            showPopup([lat[f.i], lon[f.i]], popupHtml(f.i));
+                        });
+                    });
+                }
+                function clearRing() {
+                    pinned = false;
+                    ring.classList.remove("pinned");
+                    ring.innerHTML = "";
+                }
+                let raf = 0;
+                const tally = document.getElementById("touch-hint");
+                const finePointer = window.matchMedia("(hover: hover)").matches;
+                const hint = finePointer
+                    ? "Move across the map to look closer; click to hold the circle, then click a creature for details."
+                    : "Drag one finger to look closer; pinch with two to move and zoom.";
+                function lookAt(pt, pin) {
+                    drawRing(pt, nearest(pt), pin);
+                    tally.textContent = lastTally
+                        ? `${lastTally.toLocaleString()} species recorded near the cursor; the more right under it, the more are drawn (up to ten).`
+                        : hint;
+                }
+                function clearAll() {
+                    clearRing();
+                    tally.textContent = hint;
+                }
+                if (finePointer) {
+                    map.on("mousemove", (e) => {
+                        if (pinned) return;
+                        cancelAnimationFrame(raf);
+                        raf = requestAnimationFrame(() => lookAt(e.containerPoint));
+                    });
+                    mapEl.addEventListener("mouseleave", () => {
+                        if (!pinned) clearAll();
+                    });
+                    map.on("click", (e) => {
+                        hidePopup();
+                        if (pinned) {
+                            pinned = false;
+                            ring.classList.remove("pinned");
+                            return lookAt(e.containerPoint);
+                        }
+                        lookAt(e.containerPoint, true);
+                    });
+                } else {
+                    map.dragging.disable();
+                    mapEl.style.touchAction = "none";
+                    let looking = false;
+                    const ptOf = (t) => {
+                        const r = mapEl.getBoundingClientRect();
+                        return L.point(t.clientX - r.left, t.clientY - r.top);
+                    };
+                    mapEl.addEventListener("touchstart", (e) => {
+                        if (e.target.classList.contains("critter")) return;
+                        if (e.touches.length === 1) {
+                            looking = true;
+                            hidePopup();
+                            lookAt(ptOf(e.touches[0]));
+                        } else {
+                            looking = false;
+                            clearAll();
+                        }
+                    }, { passive: true });
+                    mapEl.addEventListener("touchmove", (e) => {
+                        if (!looking || e.touches.length !== 1) return;
+                        e.preventDefault();
+                        cancelAnimationFrame(raf);
+                        const t = e.touches[0];
+                        raf = requestAnimationFrame(() => lookAt(ptOf(t)));
+                    }, { passive: false });
+                    mapEl.addEventListener("touchend", () => {
+                        if (!looking) return;
+                        looking = false;
+                        ring.classList.add("pinned");
+                        pinned = true;
+                    });
+                }
+                map.on("movestart", () => {
+                    hidePopup();
+                    clearAll();
+                });
+                tally.textContent = hint;
+
+                const statLine = document.getElementById("stat-line");
+                function render() {
+                    const size = map.getSize();
+                    let inView = 0;
+                    const sp = new Set();
+                    for (let i = 0; i < N; i++) {
+                        if (shown(i) && px[i] >= 0 && py[i] >= 0 && px[i] <= size.x && py[i] <= size.y) {
+                            inView++;
+                            sp.add(spi[i]);
+                        }
+                    }
+                    let nSp = 0, nRec = 0;
+                    species.forEach((s, k) => {
+                        if (groupOn[spGroup[k]]) { nSp++; nRec += s.total; }
+                    });
+                    statLine.textContent =
+                        `${nSp.toLocaleString()} species · ${nRec.toLocaleString()} records shown · ` +
+                        `${inView.toLocaleString()} recorded spots of ${sp.size.toLocaleString()} species in view`;
+                }
+
+                draw();
+                buildGrid();
+                render();
+                const loading = document.getElementById("map-loading");
+                loading.style.opacity = "0";
+                setTimeout(() => loading.remove(), 300);
+            }).catch((err) => {
+                console.error(err);
+                const loading = document.getElementById("map-loading");
+                if (loading) loading.remove();
+                document.getElementById("stat-line").textContent =
+                    "The map could not load: " + (err && err.message);
+            });
+        })();
+    </script>
+</BaseLayout>

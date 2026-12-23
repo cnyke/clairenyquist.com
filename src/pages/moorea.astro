@@ -1,0 +1,1516 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+    title="Mo’orea | Claire Nyquist"
+    description="Seventy thousand species records from the coral reef around Mo'orea, French Polynesia, as dots you can color by depth, year, Red List status, how each was recorded, where it was published, or DNA, with the nearest creatures drawn under the cursor."
+>
+    <!-- start the data downloads before the map libraries arrive -->
+    <link slot="head" rel="preload" href="/data/coral_moorea.csv" as="fetch" crossorigin="anonymous" />
+    <link slot="head" rel="preload" href="/data/coral_taxa.json" as="fetch" crossorigin="anonymous" />
+    <link slot="head" rel="preload" href="/data/coral_icon_sizes.json" as="fetch" crossorigin="anonymous" />
+    <div class="px-4 py-8">
+        <!-- Hero Section -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-6xl name-gradient mb-4">
+                Mo&rsquo;orea
+            </h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
+                Click once to select. Click twice for observation information.
+            </p>
+            <p
+                class="text-lg text-gray-600 max-w-4xl mx-auto leading-relaxed mt-4"
+            >
+                Why Mo&rsquo;orea? Two research stations sit on its north
+                shore: France&rsquo;s CRIOBE, here since 1971, and UC
+                Berkeley&rsquo;s Gump Station, since 1985. Divers have
+                counted fish along the same Tiahura reef transect since 1983,
+                the US National Science Foundation has run a long-term reef
+                study here since 2004, and from 2005 to 2012 the Moorea
+                Biocode Project tried to collect and DNA-barcode every
+                species on the island and its reef. It may be the
+                best-counted coral reef on Earth.
+            </p>
+            <p
+                class="text-lg text-gray-600 max-w-4xl mx-auto leading-relaxed mt-4"
+            >
+                The map shows every species occurrence recorded in the Global
+                Biodiversity Information Facility for the lagoon and coral
+                reef around Mo&rsquo;orea, French Polynesia, mapped where it
+                was observed. Each dot is one species at the spot where it was
+                recorded. Choose what the color shows above the map. The creatures nearest your
+                cursor (or finger) are drawn around it, one for a lone record
+                and up to ten, ringed outward, where the reef is crowded;
+                click to hold them, then pick one for details and a photo
+                where one was shared.
+            </p>
+        </div>
+
+
+        <!-- Map: full-bleed across the browser window -->
+        <div style="width:100vw; margin-left:calc(50% - 50vw);">
+            <div id="var-picker" role="group" aria-label="Color the dots by" class="flex flex-wrap justify-center items-center gap-2 mb-2 px-4">
+                <span class="text-sm text-gray-500 mr-1">Color by</span>
+                <button data-var="depth" aria-pressed="false">Depth</button>
+                <button data-var="year" aria-pressed="false">Year</button>
+                <button data-var="iucn" aria-pressed="false">Red List</button>
+                <button data-var="method" aria-pressed="false">How recorded</button>
+                <button data-var="country" aria-pressed="false">Published from</button>
+                <button data-var="seq" aria-pressed="false">DNA</button>
+            </div>
+            <p id="var-blurb" class="text-sm text-gray-600 text-center max-w-3xl mx-auto mb-1 px-4"></p>
+            <p id="var-finding" class="text-base text-gray-900 text-center max-w-3xl mx-auto mb-3 px-4"></p>
+            <div id="year-box" class="items-center justify-center gap-3 mb-3 px-4" style="display:none">
+                <button id="year-play" type="button" aria-label="Play the years">&#9654; Play</button>
+                <input id="year-range" type="range" min="1950" max="2026" step="1" value="2026" aria-label="Show records up to this year" />
+                <span id="year-label" class="text-sm text-gray-600" style="min-width:7.5em">all years</span>
+            </div>
+            <div
+                id="map"
+                class="w-full border-y border-gray-200"
+                style="height: 90vh; min-height: 600px; background:#dcdde0;"
+            >
+            </div>
+            <p id="touch-hint" class="text-sm text-gray-500 mt-2 text-center">
+&nbsp;
+            </p>
+            <p id="stat-line" class="text-sm text-gray-500 mt-2 text-center"></p>
+            <details id="table-view" class="max-w-3xl mx-auto mt-4 px-4 text-sm text-gray-700">
+                <summary class="cursor-pointer text-gray-500">Show as a table</summary>
+                <div id="table-body" class="mt-2 overflow-x-auto"></div>
+                <p class="mt-2"><a href="/data/coral_moorea.csv" download class="underline hover:text-gray-600">Download the data (CSV, 5.4 MB)</a>: one row per species, spot and combination of depth, year, method, Red List status, publishing country and DNA.</p>
+            </details>
+        </div>
+
+        <!-- Sources & citations -->
+        <div class="max-w-4xl mx-auto mt-10 text-xs text-gray-400 space-y-2">
+            <p id="data-citation">
+                <strong class="text-gray-500">Data:</strong> GBIF occurrence
+                records within 2.5 km of the OpenStreetMap coastline of
+                Mo&rsquo;orea, land excluded except a 100 m shore band
+                (shoreline labs georeference many reef specimens just
+                onshore). Contributing datasets, largest first: the <a
+                    href="https://www.gbif.org/dataset/50c9509d-22c7-4a22-a47d-8c48425ef4a7"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >iNaturalist Research-grade Observations</a
+                > (13,233 records, <a
+                    href="https://creativecommons.org/licenses/by-nc/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CC BY-NC 4.0</a
+                >), the <a
+                    href="https://www.gbif.org/dataset/25ff81bc-cdc5-4953-8c51-5bd74fd97b36"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >CORAIL marine protected area fish surveys</a
+                > (10,063 records, <a
+                    href="https://creativecommons.org/licenses/by/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CC BY 4.0</a
+                >), the <a
+                    href="https://www.gbif.org/dataset/8b8c78fb-53d7-434c-b800-61f38b30d0c9"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >Moorea Biocode Project</a
+                > (9,137 records, <a
+                    href="https://creativecommons.org/licenses/by/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CC BY 4.0</a
+                >), the <a
+                    href="https://www.gbif.org/dataset/26098c25-8f7f-4c71-97ac-1d3db181c65e"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >Smithsonian NMNH material samples</a
+                > (6,764 records, <a
+                    href="https://creativecommons.org/publicdomain/zero/1.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CC0 1.0</a
+                >), the <a
+                    href="https://www.gbif.org/dataset/85b1cfb6-f762-11e1-a439-00145eb45e9a"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >Florida Museum Invertebrate Zoology</a
+                > (5,770 records, <a
+                    href="https://creativecommons.org/licenses/by-nc/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CC BY-NC 4.0</a
+                >), the <a
+                    href="https://www.gbif.org/dataset/4fa7b334-ce0d-4e88-aaae-2e0c138d049e"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >eBird Observation Dataset</a
+                > (5,595 records, <a
+                    href="https://creativecommons.org/licenses/by/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CC BY 4.0</a
+                >), the <a
+                    href="https://www.gbif.org/dataset/040c5662-da76-4782-a48e-cdea1892d14c"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >International Barcode of Life (iBOL)</a
+                > (2,910 records, <a
+                    href="https://creativecommons.org/licenses/by/4.0/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CC BY 4.0</a
+                >), and 17,461 records from 126 smaller collections published through GBIF. GBIF reflects what observers
+                and surveys have recorded and shared, not a complete
+                inventory. Citation: GBIF.org (23 December 2026) GBIF
+                Occurrence Download <a
+                    href="https://doi.org/10.15468/dl.hcv5qq"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >https://doi.org/10.15468/dl.hcv5qq</a
+                >. Global Biodiversity Information Facility,
+                <a
+                    href="https://www.gbif.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">gbif.org</a
+                >.
+            </p>
+            <p>
+                <strong class="text-gray-500">Photos:</strong> where an
+                observer shared a photo with their record, the first
+                available one is shown in that species&rsquo; popup, mostly
+                iNaturalist observation photos and museum specimen images
+                distributed through GBIF. Each is credited to its
+                photographer with a link to its <a
+                    href="https://creativecommons.org/licenses/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >Creative Commons license</a
+                >; photos remain the work of their creators. Not every
+                record has one; survey transect counts, for example, are
+                photo-free. Smithsonian specimen images are left out, since
+                their server won&rsquo;t show them on other sites; those
+                records show their drawing instead.
+            </p>
+            <p>
+                <strong class="text-gray-500">Icons:</strong> line-art icon
+                set generated with Google Gemini for this page, in the style
+                of the <a href="/nonhuman-neighbors" class="underline hover:text-gray-600">Nonhuman Neighbors</a>
+                set, then cut out and matched to species by taxonomy, and
+                checked by the author; an icon shows a species&rsquo; group,
+                not always the species itself. Each is drawn in the color of
+                its dot.
+            </p>
+            <p>
+                <strong class="text-gray-500">Red List:</strong> status
+                from the <a href="https://www.iucnredlist.org" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">IUCN Red
+                List of Threatened Species</a>, as matched to each record by
+                GBIF (its iucnRedListCategory field). &ldquo;Not
+                evaluated&rdquo; means the IUCN has never assessed the
+                species, not that it is safe. How each record was made, the
+                country that published it, and whether it was DNA-sequenced
+                are GBIF&rsquo;s basisOfRecord, publishingCountry and
+                isSequenced fields.
+            </p>
+            <p>
+                <strong class="text-gray-500">Basemap:</strong> &copy;
+                <a
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600"
+                    >OpenStreetMap contributors</a
+                >, basemap by
+                <a
+                    href="https://carto.com/attributions"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">CARTO</a
+                >. Mo&rsquo;orea coastline from OpenStreetMap.
+            </p>
+            <p>
+                <strong class="text-gray-500">Built with:</strong>
+                <a
+                    href="https://leafletjs.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="underline hover:text-gray-600">Leaflet</a
+                >, <a href="https://maplibre.org" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">MapLibre GL</a>
+                with <a href="https://github.com/maplibre/maplibre-gl-leaflet" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">maplibre-gl-leaflet</a>,
+                and <a href="https://github.com/d3/d3-dsv" target="_blank" rel="noopener noreferrer" class="underline hover:text-gray-600">d3-dsv</a> for CSV parsing.
+            </p>
+        </div>
+    </div>
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css"
+    />
+    <script is:inline src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"
+    ></script>
+    <script is:inline src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.min.js"
+    ></script>
+    <script is:inline src="https://cdn.jsdelivr.net/npm/d3-dsv@3/dist/d3-dsv.min.js"
+    ></script>
+
+    <style is:global>
+        /* Taller canvas on phones */
+        @media (max-width: 640px) {
+            #map {
+                height: 85vh !important;
+                min-height: 480px !important;
+            }
+        }
+        /* The two-finger hint lives below the map instead of flashing
+           over it on every one-finger swipe */
+        #species-popup {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            z-index: 1100;
+            width: 250px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            padding: 10px 12px;
+            font-family: "Helvetica Neue", Inter, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .method-legend {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-family: "Helvetica Neue", Inter, sans-serif;
+            font-size: 12px;
+            line-height: 1.7;
+            color: #374151;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+        }
+        .method-legend .legend-title {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .method-legend .sw {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .method-legend .n {
+            color: #9ca3af;
+            margin-left: 4px;
+        }
+        @media (max-width: 640px) {
+            .method-legend {
+                font-size: 10.5px;
+                line-height: 1.55;
+                padding: 6px 8px;
+            }
+        }
+        #critter-ring {
+            position: absolute;
+            inset: 0;
+            z-index: 650;
+            pointer-events: none;
+        }
+        #critter-ring .ring-lines {
+            position: absolute;
+            inset: 0;
+            overflow: visible;
+        }
+        #critter-ring .critter {
+            position: absolute;
+            object-fit: contain;
+
+        }
+        .method-legend button.band {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: 0;
+            padding: 1px 2px;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .method-legend button.band:hover {
+            background: #f3f4f6;
+        }
+        .method-legend button.band.dim {
+            opacity: 0.35;
+        }
+        .method-legend .band-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .method-legend button.only {
+            background: none;
+            border: 0;
+            padding: 1px 4px;
+            font-size: 10px;
+            color: #9ca3af;
+            cursor: pointer;
+            visibility: hidden;
+        }
+        .method-legend .band-row:hover button.only,
+        .method-legend button.only:focus {
+            visibility: visible;
+            color: #374151;
+        }
+        .method-legend .legend-all {
+            margin-top: 4px;
+            background: none;
+            border: 0;
+            padding: 0;
+            font-size: 11px;
+            color: #2563eb;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .method-legend .legend-hint {
+            margin-top: 4px;
+            font-size: 11px;
+            color: #9ca3af;
+        }
+        #table-view .sw {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        #year-play {
+            font: 13px/1 "Helvetica Neue", Inter, sans-serif;
+            padding: 6px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 999px;
+            background: #fff;
+            cursor: pointer;
+        }
+        #year-range {
+            width: min(360px, 55vw);
+            accent-color: #6e4a2a;
+        }
+        #critter-ring .disc {
+            position: absolute;
+            border-radius: 50%;
+            background: #fff;
+        }
+        #critter-ring .disc,
+        #critter-ring .critter,
+        #critter-ring .depth-label {
+            transition: opacity 0.18s;
+        }
+
+        #var-picker button {
+            font: 14px/1 "Helvetica Neue", Inter, sans-serif;
+            padding: 7px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 999px;
+            background: #fff;
+            color: #374151;
+            cursor: pointer;
+        }
+        #var-picker button:hover {
+            border-color: #6b7280;
+        }
+        #var-picker button[aria-pressed="true"] {
+            background: #111827;
+            border-color: #111827;
+            color: #fff;
+        }
+        #critter-ring .depth-label .nm {
+            font-weight: 600;
+            color: #111827;
+        }
+        #critter-ring .depth-label {
+            text-align: center;
+            position: absolute;
+            font-family: "Helvetica Neue", Inter, sans-serif;
+            font-size: 11px;
+            line-height: 14px;
+            color: #1f2937;
+            white-space: nowrap;
+            text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+        }
+        #critter-ring.pinned .critter {
+            pointer-events: auto;
+            cursor: pointer;
+        }
+        #species-popup-close {
+            position: absolute;
+            top: 4px;
+            right: 8px;
+            font-size: 16px;
+            color: #9ca3af;
+            background: none;
+            border: none;
+            cursor: pointer;
+            line-height: 1;
+        }
+        #species-popup-close:hover {
+            color: #374151;
+        }
+    </style>
+
+    <script is:inline>
+        (function () {
+            // Every species' icon, group, color and body-size rank come
+            // from the build pipeline (scripts/coral/): assign_taxa.py
+            // matches each species to the most specific drawing in
+            // icons.json and estimates its dominant color;
+            // generate_icons.py draws and cuts out the icons and records
+            // their marker sizes. Rank runs 1 (sharks, coral heads) to 6
+            // (copepods, forams); the widest view deals only the big
+            // lives and each zoom step unlocks the next size down.
+            let TAXA = {};
+            let SIZES = {};
+            const GROUP_COLOR = {
+                Fishes: "#2f7fb8", "Marine mammals": "#5b6b7a",
+                Reptiles: "#4f7a4a", Birds: "#7a6a55",
+                "Corals & kin": "#d0702f", Mollusks: "#b5823a",
+                Crustaceans: "#d64f3a", Echinoderms: "#8a4fc4",
+                "Sponges & sea squirts": "#c9a20a",
+                "Algae & seagrass": "#2fae57",
+                "Worms & small things": "#c2507a",
+            };
+            const defByIconName = {};
+            function iconDefFor(species) {
+                const t = TAXA[species];
+                const name = t ? t[0] : "fish";
+                if (!defByIconName[name])
+                    defByIconName[name] = {
+                        icon: name,
+                        size: SIZES[name] || [18, 18],
+                    };
+                return defByIconName[name];
+            }
+            function taxaOf(species) {
+                return TAXA[species] || ["fish", "Worms & small things", "#6d28d9", 4];
+            }
+            // What the dots can be colored by. Each variable has bands
+            // (label, dot color, line-art ink: the palest colors are drawn
+            // deeper so the critters read) and a band() that places a spot,
+            // or returns -1 when the record doesn't carry that field (those
+            // dots are hidden while that variable is chosen).
+            const findBand = (bands, v) => bands.findIndex((b) => v <= b.max);
+            const VARS = {
+                depth: {
+                    name: "Depth",
+                    title: "Depth recorded",
+                    blurb: "Shaded by the depth each was found at, pale at the surface and darker down the outer reef slope. Only records that note a depth are shown.",
+                    bands: [
+                        { max: 1, label: "0–1 m", color: "#84b9f3", ink: "#257de0" },
+                        { max: 5, label: "1–5 m", color: "#519ced", ink: "#257de0" },
+                        { max: 10, label: "5–10 m", color: "#257de0", ink: "#257de0" },
+                        { max: 15, label: "10–15 m", color: "#1b64be", ink: "#1b64be" },
+                        { max: 30, label: "15–30 m", color: "#1757ac", ink: "#1757ac" },
+                        { max: 100, label: "30–100 m", color: "#0f4a96", ink: "#0f4a96" },
+                        { max: Infinity, label: "deeper than 100 m", color: "#0a2d5e", ink: "#0a2d5e" },
+                    ],
+                    band(s) { return s.v.depth === "" ? -1 : findBand(this.bands, +s.v.depth); },
+                    short: (s) => `${(+s.v.depth).toLocaleString()} m`,
+                },
+                year: {
+                    name: "Year",
+                    title: "Year recorded",
+                    blurb: "Colored by the year each was recorded, from old sepia to bright cream: the early expeditions darkest and most aged, lightening through the station years and the Biocode survey, to fresh cream for the last few years of naturalists’ phone photos.",
+                    bands: [
+                        { max: 1979, label: "before 1980", color: "#6e4a2a", ink: "#6e4a2a" },
+                        { max: 2004, label: "1980–2004", color: "#956a3a", ink: "#8a6234" },
+                        { max: 2012, label: "2005–2012", color: "#c09654", ink: "#9a763c" },
+                        { max: 2019, label: "2013–2019", color: "#e8cf98", ink: "#a5844a" },
+                        { max: Infinity, label: "2020–2026", color: "#f7e9bf", ink: "#ad8f55" },
+                    ],
+                    band(s) { return s.v.year === "" ? -1 : findBand(this.bands, +s.v.year); },
+                    short: (s) => String(s.v.year),
+                },
+                iucn: {
+                    name: "Red List",
+                    title: "IUCN Red List status",
+                    blurb: "Colored by each species’ IUCN Red List status: red, orange and yellow for the threatened, green for least concern, purple where data is lacking, and gray for the many reef species no one has assessed yet.",
+                    bands: [
+                        { key: "CR", label: "Critically endangered", color: "#a50f15", ink: "#a50f15" },
+                        { key: "EN", label: "Endangered", color: "#f28c00", ink: "#c06a00" },
+                        { key: "VU", label: "Vulnerable", color: "#f5c400", ink: "#937400" },
+                        { key: "NT", label: "Near threatened", color: "#8cc63f", ink: "#55821c" },
+                        { key: "LC", label: "Least concern", color: "#2e7d32", ink: "#2e7d32" },
+                        { key: "DD", label: "Data deficient", color: "#7b3fb0", ink: "#7b3fb0" },
+                        { key: "NE", label: "Not evaluated", color: "#b3b8bf", ink: "#6f757d" },
+                    ],
+                    legendOrder: true,
+                    band(s) { const i = this.bands.findIndex((b) => b.key === s.v.iucn); return i < 0 ? 6 : i; },
+                    short: (s) => s.v.iucn || "NE",
+                },
+                method: {
+                    name: "How recorded",
+                    title: "How each record was made",
+                    blurb: "Colored by how each record was made: a diver’s survey count, a naturalist’s sighting, a DNA or tissue sample, or a museum specimen.",
+                    bands: [
+                        { key: "survey", label: "Diver survey", color: "#33bbbb", ink: "#1f8a8a" },
+                        { key: "sighting", label: "Naturalist sighting", color: "#b5175c", ink: "#b5175c" },
+                        { key: "sample", label: "DNA or tissue sample", color: "#7b3fb0", ink: "#7b3fb0" },
+                        { key: "specimen", label: "Museum specimen", color: "#b5651d", ink: "#9a5518" },
+                        { key: "other", label: "Other", color: "#8a8f98", ink: "#6f757d" },
+                    ],
+                    band(s) { const i = this.bands.findIndex((b) => b.key === s.v.method); return i < 0 ? 4 : i; },
+                    short: (s) => s.v.method,
+                },
+                country: {
+                    name: "Published from",
+                    title: "Where the data was published",
+                    blurb: "Colored by the country of the institution that published each record: who documents this reef, local and distant.",
+                    bands: [
+                        { key: "US", label: "United States", color: "#1f4e9c", ink: "#1f4e9c" },
+                        { key: "FR", label: "France", color: "#d55e00", ink: "#c05400" },
+                        { key: "PF", label: "French Polynesia", color: "#009e73", ink: "#00805d" },
+                        { key: "NC", label: "New Caledonia (Pacific Community)", color: "#e6a700", ink: "#9a7000" },
+                        { key: "other", label: "Elsewhere or international", color: "#8a8f98", ink: "#6f757d" },
+                    ],
+                    band(s) { const i = this.bands.findIndex((b) => b.key === s.v.country); return i < 0 ? 4 : i; },
+                    short: (s) => (["US", "FR", "PF", "NC"].includes(s.v.country) ? s.v.country : "other"),
+                },
+                seq: {
+                    name: "DNA",
+                    title: "Genetic sequence",
+                    blurb: "Colored by whether the record carries a DNA sequence, the reef’s genetic library, most of it from the Biocode survey.",
+                    bands: [
+                        { key: "1", label: "DNA sequenced", color: "#7b3fb0", ink: "#7b3fb0" },
+                        { key: "0", label: "Not sequenced", color: "#b3b8bf", ink: "#6f757d" },
+                    ],
+                    band(s) { return s.v.seq === "1" ? 0 : 1; },
+                    short: (s) => (s.v.seq === "1" ? "DNA" : ""),
+                },
+            };
+            const urlBy = new URLSearchParams(location.search).get("by");
+            let VAR = VARS[urlBy] ? urlBy : "depth";
+            let V = VARS[VAR];
+            let DEPTHS = V.bands; // the current variable's bands
+            function colorFor(s) {
+                return DEPTHS[s.band].color;
+            }
+
+
+            // Minimalist white & gray basemap
+            // zoomSnap 0 allows an exact fractional starting zoom, so the
+            // boundary's edges can sit right at the frame instead of
+            // snapping a whole level out. One finger drags the map on
+            // touch; the wheel is left to page scrolling on desktop.
+            // CARTO retired its keyless raster tiles, so the basemap is
+            // now their Positron vector style, rendered by MapLibre GL
+            // inside Leaflet via the maplibre-gl-leaflet bridge. The key
+            // is a publishable client-side basemap key (free to 5M
+            // tiles/month).
+            const CARTO_KEY = "cb1_2dkj_1_342baac3afde83e980fa4eb1";
+            const map = L.map("map", {
+                preferCanvas: true,
+                zoomSnap: 0,
+                scrollWheelZoom: false,
+                maxZoom: 20,
+            });
+            const base = L.maplibreGL({
+                style: `https://basemaps.cartocdn.com/gl/positron-gl-style/style.json?key=${CARTO_KEY}`,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            }).addTo(map);
+            // Restyle Positron: the land white, the ocean a flat gray
+            const LAND = "#ffffff";
+            const SEA = "#dcdde0";
+            // (MapLibre is created only once the Leaflet map has a view)
+            function restyle(gl) {
+                const set = (id, prop, v) => gl.getLayer(id) && gl.setPaintProperty(id, prop, v);
+                set("background", "background-color", LAND);
+                ["landcover", "park_national_park", "park_nature_reserve", "landuse_residential", "landuse"].forEach((id) =>
+                    set(id, "fill-opacity", 0));
+                set("water", "fill-color", SEA);
+                set("building", "fill-color", "#eceef0");
+                (gl.getStyle().layers || []).forEach((l) => {
+                    if (l.type === "line" && /^waterway|^water/.test(l.id)) set(l.id, "line-color", SEA);
+                });
+            }
+            base.on("add", () => {
+                const gl = base.getMaplibreMap && base.getMaplibreMap();
+                if (!gl) return;
+                if (gl.isStyleLoaded()) restyle(gl);
+                gl.on("style.load", () => restyle(gl));
+            });
+
+            // The icon files are black line art on transparency; critters
+            // get their color painted in at runtime via canvas.
+            const baseImgs = {};
+            function preloadIcon(name) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => { refreshPending(name); resolve(); };
+                    img.onerror = () => resolve();
+                    img.src = `/images/coral-icons/${name}.png`;
+                    baseImgs[name] = img;
+                });
+            }
+
+
+            // A critter drawn before its drawing arrived holds a blank
+            // placeholder tagged with its key; swap in the real one now
+            function refreshPending(name) {
+                document.querySelectorAll('img[src^="data:image/gif"]').forEach((el) => {
+                    const k = decodeURIComponent((el.getAttribute("src").split("#")[1]) || "");
+                    const cut = k.lastIndexOf("|");
+                    if (cut > 0 && k.slice(0, cut) === name) el.src = tintedSrc(name, k.slice(cut + 1));
+                });
+            }
+            const srcCache = {};
+            function tintedSrc(iconName, color) {
+                const key = iconName + "|" + color;
+                if (!srcCache[key]) {
+                    const img = baseImgs[iconName];
+                    // a drawing not loaded (yet): nothing to tint, nothing cached
+                    if (!img || !img.naturalWidth) return "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#" + encodeURIComponent(key);
+                    const w = img.naturalWidth, h = img.naturalHeight;
+                    const c = document.createElement("canvas");
+                    c.width = w;
+                    c.height = h;
+                    const ctx = c.getContext("2d");
+                    // the line work, tinted, at full strength on top
+                    const lc = document.createElement("canvas");
+                    lc.width = w;
+                    lc.height = h;
+                    const lx = lc.getContext("2d");
+                    lx.drawImage(img, 0, 0);
+                    lx.globalCompositeOperation = "source-in";
+                    lx.fillStyle = color;
+                    lx.fillRect(0, 0, w, h);
+                    ctx.drawImage(lc, 0, 0);
+                    // solid strokes: the line art's partial (gray) pixels
+                    // go to full strength; only the anti-aliased edge fades
+                    const id = ctx.getImageData(0, 0, w, h);
+                    for (let i = 3; i < id.data.length; i += 4) id.data[i] = Math.min(255, id.data[i] * 3);
+                    ctx.putImageData(id, 0, 0);
+
+                    srcCache[key] = c.toDataURL();
+                }
+                return srcCache[key];
+            }
+
+            function yearsLabel(a, b) {
+                return a === b ? String(a) : `${a}–${b}`;
+            }
+
+            // Every download starts at once. The drawings load alongside
+            // and never hold up the dots; a critter whose drawing hasn't
+            // arrived yet shows on the next cursor move.
+            Promise.all([
+                fetch("/data/coral_taxa.json").then((r) => r.json()),
+                fetch("/data/coral_icon_sizes.json").then((r) => r.json()),
+                fetch("/data/coral_moorea.csv").then((r) => r.text()),
+            ]).then(([taxa, sizes, csvText]) => {
+                TAXA = taxa;
+                SIZES = sizes;
+                new Set(Object.values(TAXA).map((t) => t[0])).forEach(preloadIcon);
+                return [csvText];
+            }).then(([csvText]) => {
+                const rows = d3.csvParse(csvText);
+
+                // Total records per species, shown in the popups
+                const speciesTotal = {};
+                rows.forEach((d) => {
+                    if (d.species)
+                        speciesTotal[d.species] =
+                            (speciesTotal[d.species] || 0) + (+d.n || 1);
+                });
+
+                // Any record of a species may carry its common name — share
+                // them so every popup can show one where it exists.
+                const commonOf = {};
+                rows.forEach((d) => {
+                    if (d.common && !commonOf[d.species])
+                        commonOf[d.species] = d.common;
+                });
+
+                // Aggregate: one marker per species per exact spot, so a
+                // hotspot's 1,400 checklists become one icon with a count.
+                const spots = new Map();
+                rows.forEach((d) => {
+                    if (!d.lat || !d.lon) return;
+                    const t = taxaOf(d.species);
+                    const g = { key: t[1], color: GROUP_COLOR[t[1]] };
+                    const key = `${d.species}|${d.lat}|${d.lon}|${d.year}|${d.depth}|${d.method}|${d.country}|${d.seq}`;
+                    let s = spots.get(key);
+                    if (!s) {
+                        s = {
+                            species: d.species,
+                            v: { depth: d.depth, year: d.year, iucn: d.iucn, method: d.method, country: d.country, seq: d.seq },
+                            band: 0,
+                            group: g,
+                            lat: +d.lat,
+                            lon: +d.lon,
+                            count: 0,
+                            minYear: Infinity,
+                            maxYear: -Infinity,
+                            photo: "",
+                            photoBy: "",
+                            photoLicense: "",
+                        };
+                        spots.set(key, s);
+                    }
+                    s.count += +d.n || 1; // records merged at this spot
+                    if (d.photo && !s.photo) {
+                        s.photo = d.photo;
+                        s.photoBy = d.photoBy;
+                        s.photoLicense = d.photoLicense;
+                    }
+                    const y = +d.year;
+                    if (y) {
+                        s.minYear = Math.min(s.minYear, y);
+                        s.maxYear = Math.max(s.maxYear, y);
+                    }
+                });
+
+                // Start on the whole island, reef ring included, framed
+                // just tight enough to fit
+                map.fitBounds(
+                    [
+                        [-17.612, -149.932],
+                        [-17.462, -149.748],
+                    ],
+                    { padding: [4, 4] },
+                );
+
+                // Species stacked at the exact same coordinate (eBird
+                // hotspots, survey points) get a small random-looking jitter
+                // so their dots don't sit on one pixel. The
+                // offsets are hashed from the species name, so the scatter
+                // is stable across reloads.
+                const byCoord = new Map();
+                spots.forEach((s) => {
+                    const k = `${s.lat}|${s.lon}`;
+                    (byCoord.get(k) || byCoord.set(k, []).get(k)).push(s);
+                });
+                const cosLat = Math.cos((17.54 * Math.PI) / 180);
+                function hash01(str) {
+                    let h = 2166136261;
+                    for (let i = 0; i < str.length; i++) {
+                        h ^= str.charCodeAt(i);
+                        h = Math.imul(h, 16777619);
+                    }
+                    return ((h >>> 0) % 100000) / 100000;
+                }
+                byCoord.forEach((group) => {
+                    if (group.length === 1) return;
+                    // ~45 m base radius, growing with the size of the stack
+                    const R = 0.0004 + 0.0001 * Math.sqrt(group.length);
+                    group.forEach((s) => {
+                        const r = R * Math.sqrt(hash01(s.species + "|r"));
+                        const a = hash01(s.species + "|a") * 2 * Math.PI;
+                        s.lat += r * Math.cos(a);
+                        s.lon += (r * Math.sin(a)) / cosLat;
+                    });
+                });
+
+                const allSpots = [...spots.values()];
+                // Dots: one canvas, not one Leaflet marker per dot (the
+                // Svalbard renderer). Each spot keeps its position in
+                // normalized Web Mercator; a redraw projects them all and
+                // fills one path per run of same-colored dots.
+                allSpots.forEach((s) => {
+                    s.wx = (s.lon + 180) / 360;
+                    const r = (s.lat * Math.PI) / 180;
+                    s.wy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2;
+                });
+                const dotPane = map.createPane("dots");
+                dotPane.style.zIndex = 450;
+                dotPane.style.pointerEvents = "none";
+                const dotCanvas = document.createElement("canvas");
+                dotPane.appendChild(dotCanvas);
+                const dctx = dotCanvas.getContext("2d");
+                const dpr = window.devicePixelRatio || 1;
+                function drawDots() {
+                    const size = map.getSize();
+                    dotCanvas.width = size.x * dpr;
+                    dotCanvas.height = size.y * dpr;
+                    dotCanvas.style.width = size.x + "px";
+                    dotCanvas.style.height = size.y + "px";
+                    const tl = map.containerPointToLayerPoint([0, 0]);
+                    L.DomUtil.setPosition(dotCanvas, tl);
+                    const ws = 256 * Math.pow(2, map.getZoom());
+                    const o = map.getPixelOrigin();
+                    const ox = o.x + tl.x, oy = o.y + tl.y;
+                    dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    dctx.clearRect(0, 0, size.x, size.y);
+                    dctx.globalAlpha = 0.85;
+                    const W = size.x + 4, H = size.y + 4;
+                    let color = null;
+                    // activeSpots is ordered common bands first, rare last
+                    for (const s of activeSpots) {
+                        const x = s.wx * ws - ox, y = s.wy * ws - oy;
+                        if (x < -4 || y < -4 || x > W || y > H) continue;
+                        if (s.color !== color) {
+                            if (color) dctx.fill();
+                            color = s.color;
+                            dctx.fillStyle = color;
+                            dctx.beginPath();
+                        }
+                        dctx.moveTo(x + DOT_R, y);
+                        dctx.arc(x, y, DOT_R, 0, 6.2832);
+                    }
+                    if (color) dctx.fill();
+                    dotCanvas.style.display = "";
+                }
+
+
+                function licenseShort(url) {
+                    const m = (url || "").match(
+                        /licenses\/([a-z-]+)\/([0-9.]+)/i,
+                    );
+                    return m ? `CC ${m[1].toUpperCase()} ${m[2]}` : "";
+                }
+
+                // Popup anchored in page space rather than inside Leaflet's
+                // clipped container, so a tall photo can extend past the
+                // map's edge instead of being cut off.
+                const mapEl = document.getElementById("map");
+                const mapWrap = mapEl.parentElement;
+                mapWrap.style.position = "relative";
+                const pop = document.createElement("div");
+                pop.id = "species-popup";
+                pop.style.display = "none";
+                mapWrap.appendChild(pop);
+                let popLatLng = null;
+                function positionPopup() {
+                    if (!popLatLng) return;
+                    const pt = map.latLngToContainerPoint(popLatLng);
+                    // Clamp horizontally so the card never leaves the
+                    // browser window, and flip below the marker when there
+                    // is no room above it in the viewport.
+                    const half = pop.offsetWidth / 2 || 125;
+                    const x = Math.max(
+                        half + 8,
+                        Math.min(
+                            window.innerWidth - half - 8,
+                            mapEl.offsetLeft + pt.x,
+                        ),
+                    );
+                    const spaceAbove =
+                        mapEl.getBoundingClientRect().top + pt.y;
+                    const below = spaceAbove - pop.offsetHeight - 22 < 8;
+                    pop.style.transform = below
+                        ? "translate(-50%, 0)"
+                        : "translate(-50%, -100%)";
+                    pop.style.left = x + "px";
+                    pop.style.top =
+                        mapEl.offsetTop + pt.y + (below ? 14 : -14) + "px";
+                }
+                function hidePopup() {
+                    popLatLng = null;
+                    pop.style.display = "none";
+                }
+                function showPopup(latlng, html) {
+                    pop.innerHTML =
+                        `<button id="species-popup-close" aria-label="Close">×</button>` +
+                        html;
+                    pop.querySelector("#species-popup-close").addEventListener(
+                        "click",
+                        hidePopup,
+                    );
+                    popLatLng = latlng;
+                    pop.style.display = "block";
+                    positionPopup();
+                    // A photo loading changes the card's height — re-anchor
+                    pop.querySelectorAll("img").forEach((img) =>
+                        img.addEventListener("load", positionPopup),
+                    );
+                    // Photo or drawing: the drawing shows while the photo
+                    // loads; a photo that arrives replaces it, and one that
+                    // fails (it would show as a broken "?") is removed, with
+                    // its credit, leaving the drawing
+                    const ph = pop.querySelector(".pop-photo");
+                    if (ph) {
+                        const dr = pop.querySelector(".pop-drawing");
+                        const good = () => {
+                            if (!ph.naturalWidth) return bad();
+                            ph.style.display = "block";
+                            if (dr) dr.remove();
+                            positionPopup();
+                        };
+                        const bad = () => {
+                            ph.remove();
+                            pop.querySelectorAll(".pop-credit").forEach((c) => c.remove());
+                            positionPopup();
+                        };
+                        if (ph.complete) good();
+                        else {
+                            ph.addEventListener("load", good);
+                            ph.addEventListener("error", bad);
+                        }
+                    }
+                }
+                map.on("move zoomend", positionPopup);
+
+
+                const DOT_R = window.innerWidth < 640 ? 1.1 : 1.35; // Svalbard's dot size
+
+                spots.forEach((s) => {
+                    // Half the swimmers and fliers face the other way
+                    // (stable per spot), so schools don't all swim one way
+                    const flip =
+                        ["Fishes", "Birds", "Marine mammals", "Reptiles"].includes(s.group.key) &&
+                        hash01(`${s.species}|${s.lat}|flip`) < 0.5;
+                    const def = iconDefFor(s.species);
+                    s.band = Math.max(0, V.band(s));
+                    const color = colorFor(s);
+                    s.def = def;
+                    s.color = color;
+                    s.flip = flip;
+                    const common = commonOf[s.species];
+                    let html = "";
+                    if (s.photo) {
+                        const src = s.photo.replace(
+                            "/original.",
+                            "/medium.",
+                        );
+                        html += `<img class="pop-photo" src="${src}" alt="${common || s.species}" style="width:220px;height:auto;max-height:300px;object-fit:contain;border-radius:6px;margin-bottom:6px;display:none">`;
+                    }
+                    if (common) html += `<strong>${common}</strong><br>`;
+                    html += `<em>${s.species}</em>`;
+                    html += `<br><span style="color:#666">${s.group.key}</span>`;
+                    html += "%%FIELDS%%";
+                    html += `<br>${s.count.toLocaleString()} observation${s.count === 1 ? "" : "s"} here`;
+                    if (s.minYear !== Infinity)
+                        html += ` · ${yearsLabel(s.minYear, s.maxYear)}`;
+                    const total = speciesTotal[s.species] || 0;
+                    if (total > s.count)
+                        html += `<br>${total.toLocaleString()} record${total === 1 ? "" : "s"} of this species on the reef`;
+                    if (s.photo && (s.photoBy || s.photoLicense)) {
+                        const lic = licenseShort(s.photoLicense)
+                            ? `, <a href="${s.photoLicense}" target="_blank" rel="noopener noreferrer" style="color:#999;text-decoration:underline">${licenseShort(s.photoLicense)}</a>`
+                            : "";
+                        html += `<span class="pop-credit"><br><span style="color:#999;font-size:11px">Photo: ${s.photoBy || "unknown"}${lic}, via GBIF</span></span>`;
+                    }
+                    s.htmlParts = html.split("%%FIELDS%%");
+                });
+
+                const statLine = document.getElementById("stat-line");
+
+                // (dot page: no sampling, so no zoom levels to compute)
+                function pxToDegAt(px, z) {
+                    const mpp =
+                        (156543.03392 * Math.cos((17.54 * Math.PI) / 180)) /
+                        Math.pow(2, z);
+                    return (px * mpp) / 111320;
+                }
+                function pxToDeg(px) {
+                    return pxToDegAt(px, map.getZoom());
+                }
+
+                // rarest bands drawn last, on top (critically endangered
+                // species over the sea of least concern)
+                function rareOnTop(list) {
+                    // Red List: drawn in legend order, so Critically
+                    // endangered sits on top and Not evaluated at the bottom
+                    if (V.legendOrder) return list.sort((a, b) => b.band - a.band);
+                    const c = {};
+                    list.forEach((s) => (c[s.band] = (c[s.band] || 0) + 1));
+                    return list.sort((a, b) => c[b.band] - c[a.band]);
+                }
+                // What's on the map: records carrying the chosen variable,
+                // narrowed by the legend (bands switched off) and, for Year, by the
+                // slider (everything recorded up to that year)
+                // bands switched off in the legend (any number at once)
+                const off = new Set();
+                let yearCut = null;
+                const visible = (s) =>
+                    V.band(s) >= 0 &&
+                    !off.has(s.band) &&
+                    (VAR !== "year" || yearCut === null || +s.v.year <= yearCut);
+                const activeSpots = rareOnTop(allSpots.filter((s) => V.band(s) >= 0));
+                drawDots();
+                map.on("zoomstart", () => (dotCanvas.style.display = "none"));
+                map.on("moveend zoomend resize", () => drawDots());
+                function refreshDots() {
+                    activeSpots.length = 0;
+                    allSpots.forEach((s) => { if (visible(s)) activeSpots.push(s); });
+                    rareOnTop(activeSpots);
+                    drawDots();
+                    fillLegend();
+                    fillTable();
+                    hidePopup();
+                    if (typeof clearAll === "function") clearAll();
+                    if (typeof buildGrid === "function") buildGrid();
+                    if (typeof render === "function") render();
+                }
+
+                // Legend: the current variable's bands, with spot counts
+                let legendEl = null;
+                function fillLegend() {
+                    const bandCount = {};
+                    allSpots.forEach((s) => {
+                        if (V.band(s) >= 0) bandCount[s.band] = (bandCount[s.band] || 0) + 1;
+                    });
+                    legendEl.innerHTML =
+                        `<div class="legend-title">${V.title}</div>` +
+                        DEPTHS.map((b, i) => bandCount[i]
+                            ? `<div class="band-row"><button type="button" class="band${off.has(i) ? " dim" : ""}" data-band="${i}" aria-pressed="${!off.has(i)}" title="Show or hide ${b.label}"><span class="sw" style="background:${b.color}"></span>${b.label} <span class="n">${bandCount[i].toLocaleString()}</span></button><button type="button" class="only" data-only="${i}" title="Show only ${b.label}">only</button></div>`
+                            : "").join("") +
+                        (off.size
+                            ? `<button type="button" class="legend-all">Show all</button>`
+                            : `<div class="legend-hint">Click colors to hide or show them</div>`);
+                    legendEl.querySelectorAll("button.band").forEach((btn) =>
+                        btn.addEventListener("click", () => {
+                            const i = +btn.dataset.band;
+                            off.has(i) ? off.delete(i) : off.add(i);
+                            refreshDots();
+                        }));
+                    legendEl.querySelectorAll("button.only").forEach((btn) =>
+                        btn.addEventListener("click", () => {
+                            const i = +btn.dataset.only;
+                            off.clear();
+                            DEPTHS.forEach((_, k) => { if (k !== i) off.add(k); });
+                            refreshDots();
+                        }));
+                    const allBtn = legendEl.querySelector(".legend-all");
+                    if (allBtn)
+                        allBtn.addEventListener("click", () => {
+                            off.clear();
+                            refreshDots();
+                        });
+                }
+                const Legend = L.Control.extend({
+                    options: { position: "bottomleft" },
+                    onAdd: () => {
+                        legendEl = L.DomUtil.create("div", "method-legend");
+                        L.DomEvent.disableClickPropagation(legendEl);
+                        return legendEl;
+                    },
+                });
+                map.addControl(new Legend());
+                fillLegend();
+
+                // Every field a record carries, for its popup; the chosen
+                // variable's line wears its color dot
+                const IUCN_NAME = Object.fromEntries(VARS.iucn.bands.map((b) => [b.key, b.label]));
+                const METHOD_NAME = Object.fromEntries(VARS.method.bands.map((b) => [b.key, b.label]));
+                const COUNTRY_NAME = { US: "United States", FR: "France", PF: "French Polynesia", NC: "New Caledonia (Pacific Community)", AU: "Australia", GB: "United Kingdom", CA: "Canada", ZZ: "an international network" };
+                function htmlOf(s) {
+                    const dot = (k) => k === VAR
+                        ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.color};margin-right:5px"></span>`
+                        : "";
+                    let f = "";
+                    if (s.v.depth !== "") f += `<br>${dot("depth")}Recorded at ${(+s.v.depth).toLocaleString()} m (${Math.round(+s.v.depth * 3.281).toLocaleString()} ft) depth`;
+                    if (s.v.year !== "") f += `<br>${dot("year")}Recorded in ${s.v.year}`;
+                    f += `<br>${dot("iucn")}Red List: ${IUCN_NAME[s.v.iucn] || "Not evaluated"}`;
+                    f += `<br>${dot("method")}${METHOD_NAME[s.v.method] || "Other record"}`;
+                    if (s.v.country) f += `<br>${dot("country")}Published from ${COUNTRY_NAME[s.v.country] || s.v.country}`;
+                    if (s.v.seq === "1" || VAR === "seq") f += `<br>${dot("seq")}${s.v.seq === "1" ? "DNA sequenced" : "Not sequenced"}`;
+                    return s.htmlParts.join(f);
+                }
+
+                // Switch what the color means: recolor every dot, show only
+                // the records that carry the field, refresh the legend,
+                // re-sample the critters, and keep the choice in the URL
+                const blurbEl = document.getElementById("var-blurb");
+                function setVar(k) {
+                    VAR = k;
+                    V = VARS[k];
+                    DEPTHS = V.bands;
+                    off.clear();
+                    yearCut = null;
+                    stopPlay();
+                    allSpots.forEach((s) => {
+                        const b = V.band(s);
+                        if (b < 0) return;
+                        s.band = b;
+                        s.color = colorFor(s);
+                    });
+                    document.querySelectorAll("#var-picker button").forEach((btn) =>
+                        btn.setAttribute("aria-pressed", btn.dataset.var === k ? "true" : "false"));
+                    if (blurbEl) blurbEl.textContent = V.blurb;
+                    fillFinding();
+                    yearBox.style.display = k === "year" ? "flex" : "none";
+                    yearRange.value = yearRange.max;
+                    yearLabel.textContent = "all years";
+                    const u = new URL(location.href);
+                    u.searchParams.set("by", k);
+                    history.replaceState(null, "", u);
+                    refreshDots();
+                }
+                // One sentence of finding per variable, computed from the data
+                const findingEl = document.getElementById("var-finding");
+                const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0) + "%";
+                function recs(pred) {
+                    let n = 0;
+                    allSpots.forEach((s) => { if (pred(s)) n += s.count; });
+                    return n;
+                }
+                function speciesWhere(pred) {
+                    const set = new Set();
+                    allSpots.forEach((s) => { if (pred(s)) set.add(s.species); });
+                    return set.size;
+                }
+                function fillFinding() {
+                    const has = (s) => V.band(s) >= 0;
+                    const all = recs(has);
+                    const b = (key) => (s) => has(s) && V.band(s) === key;
+                    let t = "";
+                    if (VAR === "depth") {
+                        t = `Two depths dominate: ${pct(recs(b(0)), all)} of depth records come from the shallow lagoon, 0–1 m, and ${pct(recs(b(2)) + recs(b(3)), all)} from the divers’ survey lines at 5–15 m. Below 30 m the reef is barely recorded (${pct(recs(b(5)) + recs(b(6)), all)}).`;
+                    } else if (VAR === "year") {
+                        t = `The Biocode survey years, 2005–2012, hold ${pct(recs(b(2)), all)} of every dated record. The newest, ${pct(recs(b(4)), all)} since 2020 and mostly phone photos, crowd the shore and the bays.`;
+                    } else if (VAR === "iucn") {
+                        const sp = speciesWhere(() => true);
+                        const ne = speciesWhere((s) => !s.v.iucn || s.v.iucn === "NE");
+                        const thr = speciesWhere((s) => ["CR", "EN", "VU"].includes(s.v.iucn));
+                        t = `${pct(ne, sp)} of the reef’s species have never been assessed for the Red List. ${thr.toLocaleString()} are known to be threatened.`;
+                    } else if (VAR === "method") {
+                        t = `${pct(recs(b(1)), all)} of records are naturalists’ sightings and ${pct(recs(b(0)), all)} divers’ survey counts; museum drawers and DNA labs hold the other ${pct(recs(b(2)) + recs(b(3)), all)}.`;
+                    } else if (VAR === "country") {
+                        t = `Only ${pct(recs(b(2)), all)} of the records of this French Polynesian reef were published from French Polynesia. ${pct(recs(b(0)) + recs(b(1)), all)} were published from the United States and France.`;
+                    } else if (VAR === "seq") {
+                        t = `${pct(recs(b(0)), all)} of records carry a DNA sequence, covering ${speciesWhere(b(0)).toLocaleString()} species: the reef’s genetic library.`;
+                    }
+                    findingEl.textContent = t;
+                }
+                // Table view: the current variable's bands as rows
+                const tableEl = document.getElementById("table-body");
+                function fillTable() {
+                    const rows = DEPTHS.map((band, i) => {
+                        const pred = (s) => V.band(s) === i;
+                        return { band, spots: allSpots.filter(pred).length, records: recs(pred), species: speciesWhere(pred) };
+                    }).filter((r) => r.spots);
+                    tableEl.innerHTML =
+                        `<table class="w-full text-left"><thead><tr><th class="py-1 pr-4">${V.title}</th><th class="py-1 pr-4 text-right">Records</th><th class="py-1 pr-4 text-right">Spots</th><th class="py-1 text-right">Species</th></tr></thead><tbody>` +
+                        rows.map((r) => `<tr class="border-t border-gray-200"><td class="py-1 pr-4"><span class="sw" style="background:${r.band.color}"></span>${r.band.label}</td><td class="py-1 pr-4 text-right">${r.records.toLocaleString()}</td><td class="py-1 pr-4 text-right">${r.spots.toLocaleString()}</td><td class="py-1 text-right">${r.species.toLocaleString()}</td></tr>`).join("") +
+                        `</tbody></table>`;
+                }
+                // Year slider: show everything recorded up to a year; Play
+                // sweeps from 1950 to 2026
+                const yearBox = document.getElementById("year-box");
+                const yearRange = document.getElementById("year-range");
+                const yearLabel = document.getElementById("year-label");
+                const playBtn = document.getElementById("year-play");
+                let playTimer = 0;
+                function setYear(y) {
+                    yearCut = y >= +yearRange.max ? null : y;
+                    yearRange.value = y;
+                    yearLabel.textContent = yearCut === null ? "all years" : `up to ${y}`;
+                    refreshDots();
+                }
+                function stopPlay() {
+                    clearInterval(playTimer);
+                    playTimer = 0;
+                    playBtn.innerHTML = "&#9654; Play";
+                }
+                yearRange.addEventListener("input", () => { stopPlay(); setYear(+yearRange.value); });
+                playBtn.addEventListener("click", () => {
+                    if (playTimer) return stopPlay();
+                    let y = +yearRange.min;
+                    playBtn.innerHTML = "&#10074;&#10074; Pause";
+                    setYear(y);
+                    playTimer = setInterval(() => {
+                        y += 1;
+                        setYear(y);
+                        if (y >= +yearRange.max) stopPlay();
+                    }, 110);
+                });
+                yearBox.style.display = VAR === "year" ? "flex" : "none";
+                fillFinding();
+                fillTable();
+
+                document.querySelectorAll("#var-picker button").forEach((btn) => {
+                    btn.addEventListener("click", () => setVar(btn.dataset.var));
+                    btn.setAttribute("aria-pressed", btn.dataset.var === VAR ? "true" : "false");
+                });
+                if (blurbEl) blurbEl.textContent = V.blurb;
+
+                // Critter ring: the creatures of the nearest dots, set out on
+                // rings around the cursor and tied to their dots by
+                // hairlines. A click or tap pins them so they can be clicked
+                // for details.
+                const RING_REACH = 60; // px: grid cell size for the nearest-dot search
+                const ICON_H = window.innerWidth < 640 ? 34 : 48; // bigger critters on desktop
+                const ring = document.createElement("div");
+                ring.id = "critter-ring";
+                mapEl.appendChild(ring);
+                L.DomEvent.disableClickPropagation(ring);
+                let grid = new Map();
+                let cellDeg = 1;
+                function buildGrid() {
+                    cellDeg = pxToDeg(RING_REACH);
+                    grid = new Map();
+                    activeSpots.forEach((s) => {
+                        const k =
+                            Math.floor(s.lat / cellDeg) + "|" +
+                            Math.floor((s.lon * cosLat) / cellDeg);
+                        (grid.get(k) || grid.set(k, []).get(k)).push(s);
+                    });
+                }
+                // The five nearest: the dots closest to the cursor (one per
+                // species) become drawings, each above its own dot.
+                // how many: the species right under the cursor, up to ten
+                const NEAREST_MAX = window.innerWidth < 640 ? 8 : 10;
+                const UNDER_R = window.innerWidth < 640 ? 20 : 30; // px: "directly below"
+                const NEAR_R = 60; // px: nothing within this, nothing shown
+                const RING_R = window.innerWidth < 640 ? 160 : 320; // how far to look
+                let lastTally = 0;
+                function nearest(latlng, pt) {
+                    const span = Math.ceil(RING_R / RING_REACH) + 1;
+                    const gy = Math.floor(latlng.lat / cellDeg);
+                    const gx = Math.floor((latlng.lng * cosLat) / cellDeg);
+                    const bySp = new Map();
+                    for (let dy = -span; dy <= span; dy++)
+                        for (let dx = -span; dx <= span; dx++)
+                            (grid.get(gy + dy + "|" + (gx + dx)) || []).forEach((s) => {
+                                const p = map.latLngToContainerPoint([s.lat, s.lon]);
+                                const d = p.distanceTo(pt);
+                                if (d > RING_R) return;
+                                const prev = bySp.get(s.species);
+                                if (!prev || d < prev.d) bySp.set(s.species, { s, p, d });
+                            });
+                    lastTally = bySp.size;
+                    const sorted = [...bySp.values()].sort((a, b) => a.d - b.d);
+                    if (!sorted.length || sorted[0].d > NEAR_R) return [];
+                    const under = sorted.filter((f) => f.d <= UNDER_R).length;
+                    const n = Math.min(NEAREST_MAX, Math.max(1, under));
+                    // farthest of them drawn first, nearest on top
+                    return sorted.slice(0, n).reverse();
+                }
+                let pinned = false;
+                // Each patch's critter is drawn directly above its dot,
+                // centered on it, with its depth above the drawing.
+                // The five spread out on a ring around the cursor, each in
+                // the direction of its own dot (evenly spaced, so they never
+                // overlap) and tied back to its dot by a hairline.
+                // A short name for under the drawing: the common name if it's
+                // brief, else its last word, else the genus
+                function shortName(s) {
+                    const c = commonOf[s.species];
+                    if (c) {
+                        if (c.length <= 18) return c;
+                        const words = c.split(/\s+/);
+                        return words[words.length - 1].slice(0, 18);
+                    }
+                    return s.species.split(" ")[0];
+                }
+                function drawRing(pt, items, pin) {
+                    pinned = !!pin;
+                    ring.classList.toggle("pinned", pinned);
+                    if (!items.length) {
+                        ring.innerHTML = "";
+                        return;
+                    }
+                    const h = ICON_H;
+                    // a white disc behind each critter; every drawing is
+                    // scaled to fit inside it
+                    const D = Math.round(h * 1.3);
+                    const W = mapEl.clientWidth, H = mapEl.clientHeight;
+                    // Rings outward from the cursor. Each ring offers evenly
+                    // spaced slots; nearest dots choose first, taking the free
+                    // slot closest to their dot's direction whose box (drawing
+                    // plus label) touches nothing placed. Whoever can't fit
+                    // moves out to the next ring; slots off screen are skipped.
+                    const near = items.slice().reverse(); // nearest first
+                    const placed = [];
+                    const boxes = [];
+                    // the legend is off limits too
+                    if (legendEl) {
+                        const lr = legendEl.getBoundingClientRect(), mr = mapEl.getBoundingClientRect();
+                        boxes.push([lr.left - mr.left - 6, lr.top - mr.top - 6, lr.right - mr.left + 6, lr.bottom - mr.top + 6]);
+                    }
+                    const hit = (bx) => boxes.some((q) => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1]);
+                    let waiting = near.map((f) => ({ f, a: Math.atan2(f.p.y - pt.y, f.p.x - pt.x),
+                        w: Math.round((h * f.s.def.size[0]) / f.s.def.size[1]),
+                        lw: 6.2 * Math.max(shortName(f.s).length, V.short(f.s).length) }));
+                    let r = D * 0.95 + 34;
+                    for (let ringNo = 0; waiting.length && ringNo < 12; ringNo++, r += D * 0.75 + 18) {
+                        const nSlots = Math.max(4, Math.floor((2 * Math.PI * r) / (D * 0.95)));
+                        const free = new Array(nSlots).fill(true);
+                        const next = [];
+                        for (const o of waiting) {
+                            // slots ordered by angular distance from the dot
+                            const base = ((o.a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                            const k0 = Math.round((base / (2 * Math.PI)) * nSlots) % nSlots;
+                            let done = false;
+                            for (let t = 0; t < nSlots && !done; t++) {
+                                const k = (k0 + (t % 2 ? -(t + 1) / 2 : t / 2) + nSlots) % nSlots;
+                                if (!free[k]) continue;
+                                const a = (2 * Math.PI * k) / nSlots;
+                                const cx = pt.x + r * Math.cos(a), cy = pt.y + r * Math.sin(a);
+                                if (cx - Math.max(o.lw, D) / 2 < 4 || cx + Math.max(o.lw, D) / 2 > W - 4 || cy - D / 2 < 4 || cy + D / 2 + 30 > H - 4) continue;
+                                const tw = Math.max(o.lw, D);
+                                const bx = [cx - tw / 2 - 4, cy - D / 2 - 2, cx + tw / 2 + 4, cy + D / 2 + 30];
+                                if (hit(bx)) continue;
+                                free[k] = false;
+                                boxes.push(bx);
+                                placed.push({ f: o.f, cx, cy });
+                                done = true;
+                            }
+                            if (!done) next.push(o);
+                        }
+                        waiting = next;
+                    }
+                    let svg = `<svg class="ring-lines" width="100%" height="100%">`;
+                    let imgs = "";
+                    // outer rings first, so inner critters sit on top
+                    placed.reverse().forEach(({ f, cx, cy }) => {
+                        const i = items.indexOf(f);
+                        const def = f.s.def;
+                        // the whole drawing fits inside the disc (its diagonal
+                        // within the circle, with a margin)
+                        const sc = (D * 0.86) / Math.hypot(def.size[0], def.size[1]);
+                        const w = Math.round(def.size[0] * sc), ih = Math.round(def.size[1] * sc);
+                        const ink = DEPTHS[f.s.band].ink;
+                        const dx = f.p.x - cx, dy = f.p.y - cy, dl = Math.hypot(dx, dy) || 1;
+                        const ex = cx + (dx / dl) * (D / 2), ey = cy + (dy / dl) * (D / 2);
+                        svg += `<line x1="${f.p.x}" y1="${f.p.y}" x2="${ex}" y2="${ey}" stroke="${ink}" stroke-opacity="0.5" stroke-width="1"/>`;
+                        svg += `<circle cx="${f.p.x}" cy="${f.p.y}" r="${DOT_R + 1.8}" fill="none" stroke="${ink}" stroke-width="1.3"/>`;
+                        const name = commonOf[f.s.species] || f.s.species;
+                        const lab = V.short(f.s);
+                        const nm = shortName(f.s);
+                        imgs += `<span class="disc" style="left:${cx - D / 2}px;top:${cy - D / 2}px;width:${D}px;height:${D}px"></span>`;
+                        imgs += `<img class="critter" data-i="${i}" src="${tintedSrc(def.icon, ink)}" alt="${name}" title="${name}${lab ? ", " + lab : ""}" style="left:${cx - w / 2}px;top:${cy - ih / 2}px;width:${w}px;height:${ih}px${f.s.flip ? ";transform:scaleX(-1)" : ""}">`;
+                        imgs += `<span class="depth-label" style="left:${cx}px;top:${cy + D / 2 + 2}px;transform:translateX(-50%)"><span class="nm">${nm}</span>${lab ? `<br>${lab}` : ""}</span>`;
+                    });
+                    ring.innerHTML = svg + "</svg>" + imgs;
+                    ring.querySelectorAll(".critter").forEach((img) => {
+                        const f = items[+img.dataset.i];
+                        img.addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            // the drawing again, large, above the details
+                            const big = DEPTHS[f.s.band].ink;
+                            const bh = 110, bw = Math.min(220, Math.round((bh * f.s.def.size[0]) / f.s.def.size[1]));
+                            showPopup(
+                                [f.s.lat, f.s.lon],
+                                `<img class="pop-drawing" src="${tintedSrc(f.s.def.icon, big)}" alt="" style="display:block;margin:2px auto 8px;width:${bw}px;height:${Math.round((bw * f.s.def.size[1]) / f.s.def.size[0])}px${f.s.flip ? ";transform:scaleX(-1)" : ""}">` + htmlOf(f.s),
+                            );
+                        });
+                    });
+                }
+                function clearRing() {
+                    pinned = false;
+                    ring.classList.remove("pinned");
+                    ring.innerHTML = "";
+                }
+                // Desktop: the circle follows the cursor; a click holds it so
+                // its critters can be clicked. Phones: one finger is a
+                // magnifying glass that stays where the finger lifts; two
+                // fingers pinch to zoom and move the map.
+                let raf = 0;
+                const tally = document.getElementById("touch-hint");
+                const finePointer = window.matchMedia("(hover: hover)").matches;
+                const hint = finePointer
+                    ? "Move across the map to look closer; click to hold the circle, then click a creature for details."
+                    : "Drag one finger to look closer; pinch with two to move and zoom.";
+                function lookAt(pt, pin) {
+                    drawRing(pt, nearest(map.containerPointToLatLng(pt), pt), pin);
+                    tally.textContent = lastTally
+                        ? `${lastTally.toLocaleString()} species recorded near the cursor; the more right under it, the more are drawn (up to ten). `
+                        : hint;
+                }
+                function clearAll() {
+                    clearRing();
+                    tally.textContent = hint;
+                }
+                if (finePointer) {
+                    map.on("mousemove", (e) => {
+                        if (pinned) return;
+                        cancelAnimationFrame(raf);
+                        raf = requestAnimationFrame(() => lookAt(e.containerPoint));
+                    });
+                    mapEl.addEventListener("mouseleave", () => {
+                        if (!pinned) clearAll();
+                    });
+                    map.on("click", (e) => {
+                        hidePopup();
+                        if (pinned) {
+                            pinned = false;
+                            ring.classList.remove("pinned");
+                            return lookAt(e.containerPoint);
+                        }
+                        lookAt(e.containerPoint, true);
+                    });
+                } else {
+                    map.dragging.disable();
+                    mapEl.style.touchAction = "none";
+                    let looking = false;
+                    const ptOf = (t) => {
+                        const r = mapEl.getBoundingClientRect();
+                        return L.point(t.clientX - r.left, t.clientY - r.top);
+                    };
+                    mapEl.addEventListener("touchstart", (e) => {
+                        if (e.target.classList.contains("critter")) return;
+                        if (e.touches.length === 1) {
+                            looking = true;
+                            hidePopup();
+                            lookAt(ptOf(e.touches[0]));
+                        } else {
+                            looking = false;
+                            clearAll();
+                        }
+                    }, { passive: true });
+                    mapEl.addEventListener("touchmove", (e) => {
+                        if (!looking || e.touches.length !== 1) return;
+                        e.preventDefault();
+                        cancelAnimationFrame(raf);
+                        const t = e.touches[0];
+                        raf = requestAnimationFrame(() => lookAt(ptOf(t)));
+                    }, { passive: false });
+                    mapEl.addEventListener("touchend", () => {
+                        if (!looking) return;
+                        looking = false;
+                        ring.classList.add("pinned");
+                        pinned = true;
+                    });
+                }
+                map.on("movestart", () => {
+                    hidePopup();
+                    clearAll();
+                });
+                map.on("zoomend", buildGrid);
+                tally.textContent = hint;
+
+                buildGrid();
+                function render() {
+                    const bounds = map.getBounds();
+                    const inView = activeSpots.filter((s) =>
+                        bounds.contains([s.lat, s.lon]),
+                    ).length;
+                    const sp = new Set(activeSpots.map((s) => s.species)).size;
+                    const obs = activeSpots.reduce((a, s) => a + s.count, 0);
+                    statLine.textContent =
+                        `${sp.toLocaleString()} species · ${obs.toLocaleString()} observations · ` +
+                        `${inView.toLocaleString()} recorded spots in view`;
+                }
+                map.on("moveend", render);
+
+                render();
+            }).catch((err) => {
+                // Say so under the map instead of failing silently
+                console.error(err);
+                document.getElementById("stat-line").textContent =
+                    "The map could not load: " + (err && err.message);
+            });
+        })();
+    </script>
+</BaseLayout>

@@ -172,7 +172,7 @@ class Chrome:
         shutil.rmtree(profile, ignore_errors=True)
         self.proc = subprocess.Popen(
             [
-                CHROME, "--headless", "--disable-gpu", "--no-sandbox",
+                CHROME, "--headless", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox",
                 "--hide-scrollbars", "--mute-audio",
                 "--force-device-scale-factor=1",
                 # Decode and composite in sRGB so colours match what a browser

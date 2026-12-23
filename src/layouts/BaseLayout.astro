@@ -288,6 +288,8 @@ const topLevelPages = [
         </script>
       </>
     )}
+    <!-- Page-specific head tags, e.g. data preloads -->
+    <slot name="head" />
   </head>
   <body class="font-lexend bg-white text-gray-900 min-h-screen flex flex-col">
     <header class="sticky top-0 bg-white/95 backdrop-blur-sm border-b border-gray-200" style="z-index: 1000;">

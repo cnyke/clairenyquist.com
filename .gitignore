@@ -43,3 +43,12 @@ __pycache__/
 # Compiled from scripts/png2mp4.swift; rebuild with
 #   swiftc -O scripts/png2mp4.swift -o scripts/png2mp4
 scripts/png2mp4
+
+# Icon pipeline working files (Gemini originals, GBIF cache, review sheets)
+scripts/coral/raw/
+scripts/coral/cache/
+scripts/coral/review/
+scripts/coral/*/raw/
+scripts/coral/*/review/
+# Temporary Chrome profiles from scripts/gifify.py
+.gifify-profile-*/

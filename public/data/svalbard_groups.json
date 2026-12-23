@@ -1,0 +1,56 @@
+[
+ {
+  "name": "Mammals",
+  "color": "#bb1b1b",
+  "records": 15884,
+  "species": 34
+ },
+ {
+  "name": "Birds",
+  "color": "#bb661b",
+  "records": 265391,
+  "species": 257
+ },
+ {
+  "name": "Fishes",
+  "color": "#1b5ebb",
+  "records": 127421,
+  "species": 214
+ },
+ {
+  "name": "Insects, spiders & mites",
+  "color": "#bba11b",
+  "records": 11029,
+  "species": 363
+ },
+ {
+  "name": "Sea invertebrates",
+  "color": "#bb1bbb",
+  "records": 123665,
+  "species": 3372
+ },
+ {
+  "name": "Flowering plants & ferns",
+  "color": "#43bb1b",
+  "records": 76660,
+  "species": 430
+ },
+ {
+  "name": "Mosses",
+  "color": "#1bbb6b",
+  "records": 29023,
+  "species": 536
+ },
+ {
+  "name": "Lichens & fungi",
+  "color": "#93bb1b",
+  "records": 17376,
+  "species": 1507
+ },
+ {
+  "name": "Algae & plankton",
+  "color": "#1bbbbb",
+  "records": 85460,
+  "species": 1281
+ }
+]

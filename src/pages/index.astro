@@ -24,6 +24,49 @@ const description =
 const works = [
     // Newest first: the grid fills left to right, top to bottom, in this order.
     {
+        href: "/antarctica",
+        // The dot map zooming into the Antarctic Peninsula
+        // (scripts/captures/species-maps.py antarctica).
+        gif: "/images/gifs/antarctica.webp",
+        w: 538,
+        h: 720,
+        title: "Antarctica",
+        // The map's Fishes blue (#1b5ebb).
+        titleColor: "rgba(27, 94, 187, 0.9)",
+        titleLines: ["Ant", "arc", "tica"],
+        badge: ["NEW", "VIZ"],
+        blurb: "Nearly three million records from the ice and the Southern Ocean, penguins to krill, each drawn in line art.",
+    },
+    {
+        href: "/svalbard",
+        // Mammals only, zooming into northwest Spitsbergen, where most
+        // of the polar bear records are (scripts/captures/species-maps.py svalbard).
+        gif: "/images/gifs/svalbard.webp",
+        w: 538,
+        h: 720,
+        title: "Svalbard",
+        // Deep red.
+        titleColor: "rgba(140, 20, 25, 0.9)",
+        titleLines: ["Sval", "bard"],
+        badge: ["NEW", "VIZ"],
+        blurb: "Three-quarters of a million Arctic records, from polar bears to lichens, mapped around Svalbard and illustrated.",
+    },
+    {
+        href: "/moorea?by=iucn",
+        // The whole island in Red List colors, still
+        // (scripts/captures/species-maps.py moorea --still).
+        gif: "/images/gifs/moorea-still.webp",
+        still: true,
+        w: 538,
+        h: 720,
+        title: "Mo\u2019orea",
+        // The Red List's Vulnerable yellow (#f5c400).
+        titleColor: "rgba(245, 196, 0, 0.9)",
+        titleLines: ["Mo\u2019orea"],
+        badge: ["NEW", "VIZ"],
+        blurb: "Seventy thousand records from the reef around Mo\u2019orea, moray eels to sea urchins, colored by Red List status.",
+    },
+    {
         href: "/ice-out",
         // The radar replaying every spring from 1855 to 2026
         // (scripts/captures/ice-out.py).
@@ -34,7 +77,6 @@ const works = [
         // The current-year stroke.
         titleColor: "#1d4ed8",
         titleLines: ["ICE", "OUT"],
-        badge: ["NEW", "VIZ"],
         blurb: "When the ice went out on 43 Minnesota lakes each spring from 1855 to 2026, as a radar chart that plays through time.",
     },
     {
@@ -234,7 +276,7 @@ const works = [
                     works.map((w) => (
                         <a
                             href={w.href}
-                            class="masonry-item bg-white rounded-lg overflow-hidden mb-6 block"
+                            class="masonry-item bg-white rounded-lg mb-6 block"
                         >
                             <div class="relative">
                                 <img
@@ -282,10 +324,10 @@ const works = [
                                         </span>
                                     )}
                                 </span>
-                                {w.badge && (
-                                    <span class="new-badge" set:html={w.badge.join("<br>")} />
-                                )}
                             </div>
+                            {w.badge && (
+                                <span class="new-badge" set:html={w.badge.join("<br>")} />
+                            )}
                             <p class="card-blurb">{w.blurb}</p>
                         </a>
                     ))
@@ -392,7 +434,9 @@ const works = [
             margin-bottom: 1rem;
             background: white;
             border-radius: 0.5rem;
-            overflow: hidden;
+            /* visible, so the NEW VIZ badge can sit just off the corner;
+               the image block below does the rounded clipping */
+            overflow: visible;
 
             /* Simplify stacking to avoid Chrome rendering bugs in columns */
             position: relative;
@@ -402,8 +446,9 @@ const works = [
         /* Small yellow "NEW VIZ" circle in a card's top right corner */
         .new-badge {
             position: absolute;
-            top: 12px;
-            right: 12px;
+            /* just off the card's top-right corner */
+            top: -14px;
+            right: -14px;
             z-index: 5;
             width: 58px;
             height: 58px;
@@ -419,6 +464,7 @@ const works = [
             line-height: 1.1;
             letter-spacing: 0.04em;
             pointer-events: none;
+            opacity: 0.82;
         }
 
         .masonry-item img,
@@ -440,6 +486,7 @@ const works = [
         /* Ensure image container doesn't show overflow */
         .masonry-item .relative {
             overflow: hidden;
+            border-radius: 0.5rem 0.5rem 0 0;
             border-bottom: 1px solid rgba(0, 0, 0, 0.05);
             /* Keep difference-blended titles blending against the image
                while the browser composites during scroll; without an
