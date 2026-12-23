@@ -7,7 +7,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     description="Nearly three million species records from Antarctica and the Southern Ocean south of 60°S, each a small dot colored by its species on a south-polar map, with the nearest creatures drawn under the cursor."
 >
     <!-- start the data downloads before the map libraries arrive -->
-    <link slot="head" rel="preload" href="/data/antarctica_points.csv" as="fetch" crossorigin="anonymous" />
+    <link slot="head" rel="preload" href="/data/antarctica_overview.bin.gz" as="fetch" crossorigin="anonymous" />
+    <link slot="head" rel="preload" href="/data/antarctica_points.bin.gz" as="fetch" crossorigin="anonymous" />
     <link slot="head" rel="preload" href="/data/antarctica_species.json" as="fetch" crossorigin="anonymous" />
     <link slot="head" rel="preload" href="/data/antarctica_groups.json" as="fetch" crossorigin="anonymous" />
     <link slot="head" rel="preload" href="/data/antarctica_icon_sizes.json" as="fetch" crossorigin="anonymous" />
@@ -17,7 +18,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 Antarctica
             </h1>
             <p class="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-                Click once to select. Click twice for observation information.
+                <span class="fine-only">Click once to select. Click twice for observation information.</span>
+                <span class="touch-only">Touch and drag to gather the creatures. Tap one for its details.</span>
             </p>
             <p
                 class="text-lg text-gray-600 max-w-4xl mx-auto leading-relaxed mt-4"
@@ -190,6 +192,54 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             border-radius: 5px;
             margin-right: 6px;
             vertical-align: middle;
+        }
+        /* Instructions and hints that differ for touch */
+        .touch-only {
+            display: none;
+        }
+        @media (pointer: coarse) {
+            .fine-only {
+                display: none;
+            }
+            .touch-only {
+                display: inline;
+            }
+        }
+        @media (max-width: 640px) {
+            /* long intro paragraphs read better left-aligned on a phone */
+            .text-center > p.text-lg {
+                text-align: left;
+                font-size: 1rem;
+            }
+        }
+        /* a faint edge, so the white discs read over white land */
+        #critter-ring .disc {
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.18);
+        }
+        /* Phones: the legend can fold down to its title */
+        .method-legend .legend-min {
+            display: none;
+        }
+        @media (max-width: 640px) {
+            .method-legend .legend-min {
+                display: inline-flex;
+                float: right;
+                align-items: center;
+                justify-content: center;
+                width: 26px;
+                height: 26px;
+                margin: -3px -3px 0 8px;
+                border: 0;
+                border-radius: 6px;
+                background: #f3f4f6;
+                color: #374151;
+                font-size: 17px;
+                line-height: 1;
+                cursor: pointer;
+            }
+            .method-legend.min > :not(.legend-title) {
+                display: none !important;
+            }
         }
         .method-legend .legend-row {
             display: block;
@@ -421,16 +471,71 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             }
             const yearsLabel = (a, b) => (!a ? "" : !b || a === b ? String(a) : `${a}–${b}`);
 
+            // Points arrive as gzipped binary (scripts/coral/pack_points.py):
+            // a light overview first, then every dot. Browsers without
+            // DecompressionStream read the plain CSV instead, all at once.
+            const BINARY = typeof DecompressionStream === "function";
+            function fetchPoints(url, full) {
+                return fetch(url)
+                    .then((r) => r.arrayBuffer())
+                    .then((buf) => {
+                        const b = new Uint8Array(buf);
+                        // inflate here unless the server already did
+                        if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+                        return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+                    })
+                    .then((buf) => {
+                        // header: N, origin of each coordinate, step (CSV units of 100 m)
+                        const N = new Uint32Array(buf, 0, 1)[0];
+                        const [oa, ob] = new Int32Array(buf, 4, 2);
+                        const step = new Uint32Array(buf, 12, 1)[0];
+                        let o = 16;
+                        const take = (T) => { const a = new T(buf, o, N); o += N * T.BYTES_PER_ELEMENT; return a; };
+                        const x = take(Uint16Array), y = take(Uint16Array), spi = take(Uint16Array);
+                        const d = { N, wx: new Float64Array(N), wy: new Float64Array(N), spi };
+                        for (let i = 0; i < N; i++) {
+                            d.wx[i] = (x[i] * step + oa) * 100;
+                            d.wy[i] = (y[i] * step + ob) * 100;
+                        }
+                        if (full) {
+                            const n = take(Uint16Array), a = take(Uint16Array), b = take(Uint16Array);
+                            d.cnt = Uint32Array.from(n);
+                            d.y0 = a;
+                            d.y1 = Uint16Array.from(b, (v, i) => v || a[i]);
+                        }
+                        return d;
+                    });
+            }
+            function csvPoints(text) {
+                const rows = d3.csvParseRows(text);
+                const N = rows.length - 1;
+                const d = { N, wx: new Float64Array(N), wy: new Float64Array(N), spi: new Uint16Array(N),
+                    cnt: new Uint32Array(N), y0: new Uint16Array(N), y1: new Uint16Array(N) };
+                for (let i = 0; i < N; i++) {
+                    const r = rows[i + 1];
+                    d.wx[i] = +r[0] * 100;
+                    d.wy[i] = +r[1] * 100;
+                    d.spi[i] = +r[2];
+                    d.cnt[i] = +r[3] || 1;
+                    d.y0[i] = +r[4] || 0;
+                    d.y1[i] = +r[5] || +r[4] || 0;
+                }
+                return d;
+            }
+            const fullPoints = BINARY
+                ? fetchPoints("/data/antarctica_points.bin.gz", true)
+                : fetch("/data/antarctica_points.csv").then((r) => r.text()).then(csvPoints);
+
             Promise.all([
                 fetch("/data/antarctica_species.json").then((r) => r.json()),
                 fetch("/data/antarctica_groups.json").then((r) => r.json()),
                 fetch("/data/antarctica_icon_sizes.json").then((r) => r.json()),
-                fetch("/data/antarctica_points.csv").then((r) => r.text()),
-            ]).then(([SP, GROUPS, SIZES, csvText]) => {
+                BINARY ? fetchPoints("/data/antarctica_overview.bin.gz", false) : fullPoints,
+            ]).then(([SP, GROUPS, SIZES, pts]) => {
                 // drawings load alongside and never hold up the dots
                 new Set(SP.map((s) => s[3])).forEach(preloadIcon);
-                return [SP, GROUPS, SIZES, csvText];
-            }).then(([SP, GROUPS, SIZES, csvText]) => {
+                return [SP, GROUPS, SIZES, pts];
+            }).then(([SP, GROUPS, SIZES, pts]) => {
                 const species = SP.map((s) => ({
                     name: s[0], common: s[1], icon: s[3], color: s[4], total: s[5],
                     size: SIZES[s[3]] || [18, 18],
@@ -443,22 +548,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     RGB[k * 3] = h >> 16; RGB[k * 3 + 1] = (h >> 8) & 255; RGB[k * 3 + 2] = h & 255;
                 });
 
-                // Points into flat typed arrays: polar stereographic meters,
-                // species index, records, years
-                const rows = d3.csvParseRows(csvText);
-                const N = rows.length - 1;
-                const wx = new Float64Array(N), wy = new Float64Array(N);
-                const spi = new Uint16Array(N), cnt = new Uint32Array(N);
-                const y0 = new Uint16Array(N), y1 = new Uint16Array(N);
-                for (let i = 0; i < N; i++) {
-                    const r = rows[i + 1];
-                    wx[i] = +r[0] * 100;
-                    wy[i] = +r[1] * 100;
-                    spi[i] = +r[2];
-                    cnt[i] = +r[3] || 1;
-                    y0[i] = +r[4] || 0;
-                    y1[i] = +r[5] || +r[4] || 0;
-                }
+                // Points as flat typed arrays: polar stereographic meters,
+                // species index, records, years. They start as the overview
+                // (no counts or years; hover waits) and are replaced in
+                // place when every dot has arrived.
+                let { N, wx, wy, spi, cnt, y0, y1 } = pts;
+                let detailReady = !!cnt;
 
                 // One canvas for every dot, redrawn when the view settles.
                 // It sits in Leaflet's map pane so it pans with the map.
@@ -566,6 +661,19 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 species.forEach((s, i) => {
                     if (shades[spGroup[i]].length < 6) shades[spGroup[i]].push(s.color);
                 });
+
+                // phones: fold the legend to its title and back
+                function wireLegendMin(el) {
+                    el.addEventListener("click", (e) => {
+                        const b = e.target.closest(".legend-min");
+                        if (!b) return;
+                        e.stopPropagation();
+                        const min = el.classList.toggle("min");
+                        b.textContent = min ? "+" : "−";
+                        b.setAttribute("aria-expanded", String(!min));
+                        b.setAttribute("aria-label", min ? "Show legend" : "Minimize legend");
+                    });
+                }
                 const Legend = L.Control.extend({
                     options: { position: "bottomleft" },
                     onAdd: () => {
@@ -573,12 +681,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                         L.DomEvent.disableClickPropagation(el);
                         L.DomEvent.disableScrollPropagation(el);
                         el.innerHTML =
-                            `<div class="legend-title">Each species its own shade <span class="n">click a group to show only it</span></div>` +
+                            `<div class="legend-title"><button type="button" class="legend-min" aria-label="Minimize legend" aria-expanded="true">−</button>Each species its own shade <span class="n">${matchMedia("(pointer: coarse)").matches ? "tap" : "click"} a group to show only it</span></div>` +
                             GROUPS.map((g, i) => {
                                 const c = shades[i].length > 1 ? shades[i] : [g.color, g.color];
                                 return `<button type="button" class="legend-row" data-g="${i}" aria-pressed="true"><span class="sw" style="background:linear-gradient(90deg,${c.join(",")})"></span>${g.name} <span class="n">${g.species.toLocaleString()} species</span></button>`;
                             }).join("") +
                             `<button type="button" class="legend-all" hidden>Show all</button>`;
+                        wireLegendMin(el);
                         const all = el.querySelector(".legend-all");
                         const sync = () => {
                             const allOn = groupOn.every(Boolean);
@@ -673,8 +782,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
                 // Critter ring: the nearest species, drawn around the cursor
                 const RING_REACH = 60;
-                const DISC_D = window.innerWidth < 640 ? 46 : 62;
-                const NEAREST_MAX = window.innerWidth < 640 ? 8 : 10;
+                const DISC_D = window.innerWidth < 640 ? 58 : 72;
+                const NEAREST_MAX = window.innerWidth < 640 ? 6 : 10;
                 const UNDER_R = window.innerWidth < 640 ? 20 : 30;
                 const NEAR_R = 60;
                 const RING_R = window.innerWidth < 640 ? 160 : 320;
@@ -804,9 +913,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     ? "Move across the map to look closer; click to hold the circle, then click a creature for details."
                     : "Drag one finger to look closer; pinch with two to move and zoom.";
                 function lookAt(pt, pin) {
+                    if (!detailReady) return;
                     drawRing(pt, nearest(pt), pin);
                     tally.textContent = lastTally
-                        ? `${lastTally.toLocaleString()} species recorded near the cursor; the more right under it, the more are drawn (up to ten).`
+                        ? `${lastTally.toLocaleString()} species recorded near the cursor; the more right under it, the more are drawn (up to ${NEAREST_MAX === 10 ? "ten" : "six"}).`
                         : hint;
                 }
                 function clearAll() {
@@ -872,6 +982,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
                 const statLine = document.getElementById("stat-line");
                 function render() {
+                    if (!detailReady) {
+                        statLine.textContent = "Drawing the overview; loading all 2.9 million records…";
+                        return;
+                    }
                     const size = map.getSize();
                     let inView = 0;
                     const sp = new Set();
@@ -896,6 +1010,23 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 const loading = document.getElementById("map-loading");
                 loading.style.opacity = "0";
                 setTimeout(() => loading.remove(), 300);
+
+                // Every dot: swap it in for the overview
+                if (!detailReady)
+                    fullPoints.then((d) => {
+                        hidePopup();
+                        clearAll();
+                        ({ N, wx, wy, spi, cnt, y0, y1 } = d);
+                        px = new Float32Array(N);
+                        py = new Float32Array(N);
+                        detailReady = true;
+                        draw();
+                        buildGrid();
+                        render();
+                    }).catch((err) => {
+                        console.error(err);
+                        statLine.textContent = "The full records didn’t load; the map shows an overview. Reload to try again.";
+                    });
             }).catch((err) => {
                 console.error(err);
                 const loading = document.getElementById("map-loading");

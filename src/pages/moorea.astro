@@ -17,7 +17,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 Mo&rsquo;orea
             </h1>
             <p class="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-                Click once to select. Click twice for observation information.
+                <span class="fine-only">Click once to select. Click twice for observation information.</span>
+                <span class="touch-only">Touch and drag to gather the creatures. Tap one for its details.</span>
             </p>
             <p
                 class="text-lg text-gray-600 max-w-4xl mx-auto leading-relaxed mt-4"
@@ -41,7 +42,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 was observed. Each dot is one species at the spot where it was
                 recorded. Choose what the color shows above the map. The creatures nearest your
                 cursor (or finger) are drawn around it, one for a lone record
-                and up to ten, ringed outward, where the reef is crowded;
+                and up to ten (six on a phone), ringed outward, where the reef is crowded;
                 click to hold them, then pick one for details and a photo
                 where one was shared.
             </p>
@@ -292,6 +293,54 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             font-family: "Helvetica Neue", Inter, sans-serif;
             font-size: 13px;
             line-height: 1.5;
+        }
+        /* Instructions and hints that differ for touch */
+        .touch-only {
+            display: none;
+        }
+        @media (pointer: coarse) {
+            .fine-only {
+                display: none;
+            }
+            .touch-only {
+                display: inline;
+            }
+        }
+        @media (max-width: 640px) {
+            /* long intro paragraphs read better left-aligned on a phone */
+            .text-center > p.text-lg {
+                text-align: left;
+                font-size: 1rem;
+            }
+        }
+        /* a faint edge, so the white discs read over white land */
+        #critter-ring .disc {
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.18);
+        }
+        /* Phones: the legend can fold down to its title */
+        .method-legend .legend-min {
+            display: none;
+        }
+        @media (max-width: 640px) {
+            .method-legend .legend-min {
+                display: inline-flex;
+                float: right;
+                align-items: center;
+                justify-content: center;
+                width: 26px;
+                height: 26px;
+                margin: -3px -3px 0 8px;
+                border: 0;
+                border-radius: 6px;
+                background: #f3f4f6;
+                color: #374151;
+                font-size: 17px;
+                line-height: 1;
+                cursor: pointer;
+            }
+            .method-legend.min > :not(.legend-title) {
+                display: none !important;
+            }
         }
         .method-legend {
             background: rgba(255, 255, 255, 0.94);
@@ -1070,13 +1119,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                         if (V.band(s) >= 0) bandCount[s.band] = (bandCount[s.band] || 0) + 1;
                     });
                     legendEl.innerHTML =
-                        `<div class="legend-title">${V.title}</div>` +
+                        `<div class="legend-title">${legendEl.classList.contains("min")
+                            ? '<button type="button" class="legend-min" aria-label="Show legend" aria-expanded="false">+</button>'
+                            : '<button type="button" class="legend-min" aria-label="Minimize legend" aria-expanded="true">−</button>'}${V.title}</div>` +
                         DEPTHS.map((b, i) => bandCount[i]
                             ? `<div class="band-row"><button type="button" class="band${off.has(i) ? " dim" : ""}" data-band="${i}" aria-pressed="${!off.has(i)}" title="Show or hide ${b.label}"><span class="sw" style="background:${b.color}"></span>${b.label} <span class="n">${bandCount[i].toLocaleString()}</span></button><button type="button" class="only" data-only="${i}" title="Show only ${b.label}">only</button></div>`
                             : "").join("") +
                         (off.size
                             ? `<button type="button" class="legend-all">Show all</button>`
-                            : `<div class="legend-hint">Click colors to hide or show them</div>`);
+                            : `<div class="legend-hint">${matchMedia("(pointer: coarse)").matches ? "Tap" : "Click"} colors to hide or show them</div>`);
                     legendEl.querySelectorAll("button.band").forEach((btn) =>
                         btn.addEventListener("click", () => {
                             const i = +btn.dataset.band;
@@ -1097,11 +1148,25 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                             refreshDots();
                         });
                 }
+
+                // phones: fold the legend to its title and back
+                function wireLegendMin(el) {
+                    el.addEventListener("click", (e) => {
+                        const b = e.target.closest(".legend-min");
+                        if (!b) return;
+                        e.stopPropagation();
+                        const min = el.classList.toggle("min");
+                        b.textContent = min ? "+" : "−";
+                        b.setAttribute("aria-expanded", String(!min));
+                        b.setAttribute("aria-label", min ? "Show legend" : "Minimize legend");
+                    });
+                }
                 const Legend = L.Control.extend({
                     options: { position: "bottomleft" },
                     onAdd: () => {
                         legendEl = L.DomUtil.create("div", "method-legend");
                         L.DomEvent.disableClickPropagation(legendEl);
+                        wireLegendMin(legendEl);
                         return legendEl;
                     },
                 });
@@ -1249,7 +1314,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 // hairlines. A click or tap pins them so they can be clicked
                 // for details.
                 const RING_REACH = 60; // px: grid cell size for the nearest-dot search
-                const ICON_H = window.innerWidth < 640 ? 34 : 48; // bigger critters on desktop
+                const ICON_H = window.innerWidth < 640 ? 44 : 56; // bigger critters on desktop
                 const ring = document.createElement("div");
                 ring.id = "critter-ring";
                 mapEl.appendChild(ring);
@@ -1269,7 +1334,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 // The five nearest: the dots closest to the cursor (one per
                 // species) become drawings, each above its own dot.
                 // how many: the species right under the cursor, up to ten
-                const NEAREST_MAX = window.innerWidth < 640 ? 8 : 10;
+                const NEAREST_MAX = window.innerWidth < 640 ? 6 : 10;
                 const UNDER_R = window.innerWidth < 640 ? 20 : 30; // px: "directly below"
                 const NEAR_R = 60; // px: nothing within this, nothing shown
                 const RING_R = window.innerWidth < 640 ? 160 : 320; // how far to look
@@ -1425,7 +1490,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 function lookAt(pt, pin) {
                     drawRing(pt, nearest(map.containerPointToLatLng(pt), pt), pin);
                     tally.textContent = lastTally
-                        ? `${lastTally.toLocaleString()} species recorded near the cursor; the more right under it, the more are drawn (up to ten). `
+                        ? `${lastTally.toLocaleString()} species recorded near the cursor; the more right under it, the more are drawn (up to ${NEAREST_MAX === 10 ? "ten" : "six"}). `
                         : hint;
                 }
                 function clearAll() {
