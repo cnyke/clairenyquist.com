@@ -30,7 +30,7 @@ PAGE = args.page
 # glide (fractions of the frame), and the group the Reel filters to.
 CONF = {
     "moorea": dict(target=(-17.478, -149.835), zoom_card=2.0, zoom_reel=2.4, glide_y=0.50, group=None),
-    "svalbard": dict(target=(79.35, 11.7), zoom_card=2.7, zoom_reel=3.6, glide_y=0.50, group=1),
+    "svalbard": dict(target=(79.35, 11.7), reel_target=(78.93, 11.93), zoom_card=2.7, zoom_reel=3.4, glide_y=0.50, group=1),
     "antarctica": dict(target=(-64.8, -63.5), zoom_card=3.6, zoom_reel=3, glide_y=0.50, group=1),
 }[PAGE]
 READY = "/ in view/.test((document.getElementById('stat-line')||{}).textContent||'')"
@@ -155,8 +155,9 @@ try:
     if PAGE == "antarctica" and not args.reel:
         # all the way out: the whole continent and ocean ring in frame
         ch.js("window.__map.setView([-90,0], window.__map.getZoom()-0.6, {animate:false}); 1"); time.sleep(2)
+    target = CONF.get("reel_target", CONF["target"]) if args.reel else CONF["target"]
     ch.js("""(function(){var m=window.__map; window.__z0=m.getZoom(); window.__c0=m.getCenter();
-        window.__t=L.latLng(%f,%f); return 1;})()""" % CONF["target"])
+        window.__t=L.latLng(%f,%f); return 1;})()""" % target)
     ZOOM = CONF["zoom_reel"] if args.reel else CONF["zoom_card"]
     setf = """(function(t){var m=window.__map, e=t*t*(3-2*t);
         m.setView([window.__c0.lat+(window.__t.lat-window.__c0.lat)*e, window.__c0.lng+(window.__t.lng-window.__c0.lng)*e],
@@ -267,8 +268,9 @@ try:
             glide(cx, cy, b[0], b[1], 1.2)
             click(b[0], b[1]); time.sleep(1.2); hold(1.2)
             glide(b[0], b[1], cx, cy, 1.2); hold(1.2)
-            glide(cx, cy, b[0], b[1], 1.0)
-            click(b[0], b[1]); time.sleep(1.2); hold(0.8)
+            a = ch.js("(function(){var e=document.querySelector('.method-legend .legend-all');var b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];})()")
+            glide(cx, cy, a[0], a[1], 1.0)
+            click(a[0], a[1]); time.sleep(1.2); hold(0.8)
         # back out to the opening view, so the Reel loops
         n = int(2.5 * FPS)
         mouse("mouseMoved", -50, -50)

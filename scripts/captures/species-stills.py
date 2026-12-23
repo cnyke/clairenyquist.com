@@ -87,6 +87,9 @@ try:
                 time.sleep(0.4)
                 ch.send("Input.dispatchMouseEvent", type="mouseMoved", x=x, y=y)
                 time.sleep(3)
+                # nudge again so any drawing that arrived late is in place
+                ch.send("Input.dispatchMouseEvent", type="mouseMoved", x=x + 1, y=y)
+                time.sleep(2)
             im = ch.shot().convert("RGB")
             path = os.path.join(OUT, name + ".png")
             im.save(path)
