@@ -865,6 +865,14 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                         h ^= str.charCodeAt(i);
                         h = Math.imul(h, 16777619);
                     }
+                    // final mix, so names differing in one letter land far
+                    // apart (without it, the radius and angle hashes moved
+                    // together and the stacks curled into a spiral)
+                    h ^= h >>> 16;
+                    h = Math.imul(h, 0x85ebca6b);
+                    h ^= h >>> 13;
+                    h = Math.imul(h, 0xc2b2ae35);
+                    h ^= h >>> 16;
                     return ((h >>> 0) % 100000) / 100000;
                 }
                 byCoord.forEach((group) => {
