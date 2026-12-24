@@ -429,6 +429,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             // Icons are black line art; tinted per species at runtime
             const baseImgs = {};
             function preloadIcon(name) {
+                if (baseImgs[name]) return Promise.resolve();
                 return new Promise((resolve) => {
                     const img = new Image();
                     img.onerror = () => resolve();
@@ -452,6 +453,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 const key = icon + "|" + color;
                 if (!srcCache[key]) {
                     const img = baseImgs[icon];
+                    // a drawing not asked for yet jumps the queue: fetch it now
+                    if (!img) preloadIcon(icon);
                     // a drawing not loaded (yet): nothing to tint, nothing cached
                     if (!img || !img.naturalWidth) return "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#" + encodeURIComponent(key);
                     const c = document.createElement("canvas");
@@ -558,8 +561,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                 fetch("/data/svalbard_icon_sizes.json").then((r) => r.json()),
                 BINARY ? fetchPoints("/data/svalbard_overview.bin.gz", false) : fullPoints,
             ]).then(([SP, GROUPS, SIZES, pts]) => {
-                // drawings load alongside and never hold up the dots
-                new Set(SP.map((s) => s[3])).forEach(preloadIcon);
+                // drawings wait for every dot to arrive, so they never
+                // compete with it for a phone's bandwidth; a ring that needs
+                // one sooner fetches it on the spot (tintedSrc)
+                const preloadAll = () => new Set(SP.map((s) => s[3])).forEach(preloadIcon);
+                fullPoints.then(preloadAll, preloadAll);
                 return [SP, GROUPS, SIZES, pts];
             }).then(([SP, GROUPS, SIZES, pts]) => {
                 const species = SP.map((s) => ({
@@ -615,8 +621,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
                     padX = Math.round(size.x * PAD);
                     padY = Math.round(size.y * PAD);
                     const cw = size.x + 2 * padX, ch = size.y + 2 * padY;
-                    // sharp on retina, but capped near 12 megapixels
-                    const k = Math.min(dpr, Math.sqrt(12e6 / (cw * ch)));
+                    // sharp on retina, but at most 2x (3x phones paid more than
+                    // twice the pixels for dots that look the same) and ~12 MP
+                    const k = Math.min(dpr, 2, Math.sqrt(12e6 / (cw * ch)));
                     const W = Math.round(cw * k), H = Math.round(ch * k);
                     canvas.width = W;
                     canvas.height = H;
